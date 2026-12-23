@@ -59,7 +59,8 @@ function pointerUpIcon(e) {
             closeApp();
         }
         clearTimeoutHoldTimer();
-        openApp(e.target);
+        if (e.target.classList.contains("folder")) Folders.open(e.target);
+        else openApp(e.target);
         holdTimer = null;
         window.removeEventListener("pointercancel", clearTimeoutHoldTimer);
         window.removeEventListener("mousemove", clearTimeoutHoldTimer);
@@ -182,6 +183,7 @@ async function startDrag(icon, e) {
     
     <div class="dropPos"></div>
     `;
+    Folders.decorate(preview, icon);
     previewDropPos = preview.querySelector(".dropPos");
     previewContainer = preview.querySelector(".containerPreview");
 
@@ -285,7 +287,7 @@ function restoreTempSwap() {
 }
 
 function tryTempSwap(slot) {
-    if (!slot || !dragTarget) return;
+    if (!slot || !dragTarget || isNaN(originRow)) return; // an icon from a folder has no cell to swap with
 
     const {container, row, col, rowSpan, colSpan} = slot;
     const items = [];
@@ -351,6 +353,24 @@ function tryTempSwap(slot) {
     };
 }
 
+// Icons move aside after a short pause, so there is time to drop one icon onto another (folders.js).
+let queuedSwap = null;
+function queueSwap(slot) {
+    const key = slot && [slot.container.id, slot.row, slot.col].join();
+    if (queuedSwap?.key === key) return;
+    cancelQueuedSwap();
+    if (slot) queuedSwap = {key, slot, timer: setTimeout(flushQueuedSwap, 260)};
+}
+function cancelQueuedSwap() {
+    clearTimeout(queuedSwap?.timer);
+    queuedSwap = null;
+}
+function flushQueuedSwap() {
+    const slot = queuedSwap?.slot;
+    clearTimeout(queuedSwap?.timer);
+    if (slot && !tempSwapState) tryTempSwap(slot);
+}
+
 function pointerMovingIcon(e) {
     if (!isDragging) return;
     e.preventDefault();
@@ -385,6 +405,11 @@ function pointerMovingIcon(e) {
     const rectDropPos = preview.querySelector(".dropPos").getBoundingClientRect();
     const slotX = rectDropPos.left + rectDropPos.width / 2;
     const slotY = rectDropPos.top + rectDropPos.height / 2;
+    if (Folders.hover(dragTarget, slotX, slotY)) {
+        cancelQueuedSwap();
+        handleAutoScroll(x);
+        return;
+    }
     const slot = getHoverSlot(slotX, slotY, rowSpan, colSpan);
     if (tempSwapState) {
         const sameSlot =
@@ -416,7 +441,7 @@ function pointerMovingIcon(e) {
             pendingRestorePos = null;
         }
     }
-    if (!tempSwapState && !pendingRestoreTimeout) tryTempSwap(slot);
+    if (!tempSwapState && !pendingRestoreTimeout) queueSwap(slot);
 
     handleAutoScroll(x);
 }
@@ -481,9 +506,10 @@ async function finishDragAnimation({removeBlur = false}, timeout = 300) {
         previewContainer = null;
 
         await updateAppPosNoRemove(() => {
-            const favIcons = favApp ? favApp.querySelectorAll(".iconApp") : [];
-            const layers = findWaterDrop(dragTarget, [...currentAppScreen.querySelectorAll(".iconApp"), ...favIcons]);
-            addAnimationWaterDrop(dragTarget, layers);
+            const favIcons = favApp ? favApp.querySelectorAll(":scope > .iconApp") : [];
+            const center = dragTarget.closest(".folder") || dragTarget;
+            const layers = findWaterDrop(center, [...currentAppScreen.querySelectorAll(":scope > .iconApp"), ...favIcons]);
+            addAnimationWaterDrop(center, layers);
 
             dragTarget.animate([{transform: "scale(1)"}, {transform: "scale(0.8)"}, {transform: "scale(1)"}], {
                 duration: 500,
@@ -526,6 +552,17 @@ async function pointerUpIconWhileDragIcon(e) {
     blurAllApp.removeEventListener("pointerup", pointerUpIconWhileDragIconForBlurApp);
     blurAllApp.style.pointerEvents = "";
 
+    if (Folders.target) {
+        cancelQueuedSwap();
+        restoreTempSwap();
+        Folders.drop(dragTarget);
+        Folders.tidy();
+        await finishDragAnimation({removeBlur: false});
+        return;
+    }
+    flushQueuedSwap();
+    cancelQueuedSwap();
+
     const rectDropPos = previewDropPos.getBoundingClientRect();
     const x = rectDropPos.left;
     const y = rectDropPos.top;
@@ -543,6 +580,7 @@ async function pointerUpIconWhileDragIcon(e) {
             tempSwapState = null;
         }
         dropSlot.container.appendChild(dragTarget);
+        Folders.tidy();
     } else {
         restoreTempSwap();
         tb_system("not enough space");
@@ -679,6 +717,7 @@ function applyIconBackgroundBySize(icon, sizeKey, setForPreviewIcon = false) {
     } else if (icon.dataset[imgKey] === "1") return true;
     const bgImage = `url('${bgKey}${icon.dataset[imgKey]}')`;
     icon.style.backgroundImage = bgImage;
+    window.Icons?.update(icon);
 
     if (setForPreviewIcon && preview) {
         preview.style.backgroundImage = bgImage;
@@ -947,6 +986,10 @@ async function addApps(
 // XOÁ APP
 // ===========================
 async function removeApp(appId) {
+    if (appId.startsWith("folder_")) {
+        await pointerUpIconWhileDragIconForBlurApp();
+        return Folders.ungroup(document.querySelector(`.iconApp[data-app="${appId}"]`));
+    }
     // Xóa icon
     const el1 = document.querySelector(`[data-app="${appId}"]`);
     const el2 = document.getElementById(appId);
@@ -957,6 +1000,7 @@ async function removeApp(appId) {
     }
     if (el1) el1.remove();
     if (el2) el2.remove();
+    Folders.tidy();
     invalidateIconsCache();
 
     // Ghi nhớ là app này đã xóa
@@ -1036,7 +1080,7 @@ function getDirectionVector(fromBox, toBox) {
 function findWaterDrop(centerBox, gridBox) {
     // nếu truyền vào 1 element → tìm box con bên trong
     if (gridBox instanceof HTMLElement) {
-        gridBox = [...gridBox.querySelectorAll(".iconApp")];
+        gridBox = [...gridBox.querySelectorAll(":scope > .iconApp")];
     }
 
     const centerPos = getGridPositionForWaterAnimation(centerBox);
@@ -1187,22 +1231,25 @@ async function placeNewIcons(layout) {
     const known = new Set(Object.values(layout).flatMap((icons) => Object.keys(icons)));
     for (const icon of document.querySelectorAll(".appScreen .iconApp")) {
         if (known.has(icon.dataset.app)) continue;
-        const [rowSpan, colSpan] = (icon.dataset.size || "1x1").split("x").map(Number);
-        const findCell = (screen) => {
-            for (let r = 1; r <= ROWS - rowSpan + 1; r++)
-                for (let c = 1; c <= COLS - colSpan + 1; c++)
-                    if (isAreaFree(screen, r, c, rowSpan, colSpan, icon)) return [r, c];
-        };
-        let screen, cell;
-        for (screen of document.querySelectorAll(".appScreen")) if ((cell = findCell(screen))) break;
-        if (!cell) {
-            screen = await createAppScreen();
-            cell = [1, 1];
-        }
-        const [r, c] = cell;
-        icon.style.gridArea = `${r} / ${c} / ${r + rowSpan} / ${c + colSpan}`;
-        screen.appendChild(icon);
+        await placeInFreeCell(icon);
     }
+}
+async function placeInFreeCell(icon) {
+    const [rowSpan, colSpan] = (icon.dataset.size || "1x1").split("x").map(Number);
+    const findCell = (screen) => {
+        for (let r = 1; r <= ROWS - rowSpan + 1; r++)
+            for (let c = 1; c <= COLS - colSpan + 1; c++)
+                if (isAreaFree(screen, r, c, rowSpan, colSpan, icon)) return [r, c];
+    };
+    let screen, cell;
+    for (screen of document.querySelectorAll(".appScreen")) if ((cell = findCell(screen))) break;
+    if (!cell) {
+        screen = await createAppScreen();
+        cell = [1, 1];
+    }
+    const [r, c] = cell;
+    icon.style.gridArea = `${r} / ${c} / ${r + rowSpan} / ${c + colSpan}`;
+    screen.appendChild(icon);
 }
 
 async function loadAppOnlyLayout() {
@@ -1212,6 +1259,7 @@ async function loadAppOnlyLayout() {
     const state = JSON.parse(data);
     const {layout = {}, screenCounter: savedCounter = 2} = state;
     screenCounter = savedCounter;
+    Folders.restore(layout);
 
     for (const [screenId, screenIcons] of Object.entries(layout)) {
         let container = document.getElementById(screenId);
@@ -1246,6 +1294,7 @@ async function loadAppOnlyLayout() {
             }
         });
     }
+    setTimeout(Folders.tidy);
 }
 
 async function loadAppLayout() {
@@ -1277,6 +1326,7 @@ async function loadAppLayout() {
     }
 
     // Restore vị trí
+    Folders.restore(layout);
 
     for (const [screenId, screenIcons] of Object.entries(layout)) {
         let container = document.getElementById(screenId);
@@ -1303,6 +1353,11 @@ async function loadAppLayout() {
                 icon.dataset.size = document.getElementById(item.id).dataset.size = `${item.rowEnd - item.rowStart}x${
                     item.colEnd - item.colStart
                 }`;
+            } else if (icon.dataset.size) {
+                // larger by default, but the user has made it small
+                applyIconBackgroundBySize(icon, "1x1");
+                delete icon.dataset.size;
+                delete document.getElementById(item.id).dataset.size;
             }
         });
     }
@@ -1313,6 +1368,7 @@ async function loadAppLayout() {
         document.getElementById(appId)?.remove();
     });
 
+    Folders.tidy();
     await placeNewIcons(layout);
 
     invalidateScreenCache();
@@ -1460,7 +1516,7 @@ async function updateAppPositions(script = function () {}, updateUnlockAnimPos =
 }`;
         const row = parseInt(cs.gridRowStart);
         const col = parseInt(cs.gridColumnStart);
-        if ((!isNaN(row) && !isNaN(col)) || updateUnlockAnimPos) await updateIconUnlockPosAnimWithPos(icon, row, col);
+        if (!Folders.inFolder(icon) && ((!isNaN(row) && !isNaN(col)) || updateUnlockAnimPos)) await updateIconUnlockPosAnimWithPos(icon, row, col);
     }
 
     styleTag.textContent = cssRules;
@@ -1562,7 +1618,7 @@ async function updateAppPosNoRemove(script = function () {}, screen = currentApp
                     parseInt(icon.style.gridArea?.split("/")[0]) || parseInt(getComputedStyle(icon).gridRowStart);
                 const col =
                     parseInt(icon.style.gridArea?.split("/")[1]) || parseInt(getComputedStyle(icon).gridColumnStart);
-                if (!isNaN(row) && !isNaN(col)) updateIconUnlockPosAnimWithPos(icon, row, col);
+                if (!isNaN(row) && !isNaN(col) && !Folders.inFolder(icon)) updateIconUnlockPosAnimWithPos(icon, row, col);
             });
 
             if (script) script();

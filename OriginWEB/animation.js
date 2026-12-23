@@ -42,6 +42,7 @@ function setOpenClasses(appEl, isOpen) {
     allApp.classList.toggle(OPEN_CLASS, isOpen);
     wallpaperHome.classList.toggle(OPEN_CLASS, isOpen);
     if (appEl) appEl.classList.toggle(OPEN_CLASS, isOpen);
+    if (appEl && isOpen) Nav.opened(appEl.id);
 }
 
 function hideIcon(iconEl, hide) {
@@ -97,7 +98,7 @@ function defaultCloseToCenterCheck() {
 function shouldCloseToCenterByParent() {
     if (!currentOpeningEl || !currentOpeningEl.parentElement) return false;
     const parent = currentOpeningEl.parentElement;
-    return parent != currentAppScreen && parent.id != "favApp";
+    return currentOpeningEl.closest(".appScreen") != currentAppScreen && !currentOpeningEl.closest("#favApp");
 }
 
 function addScriptForCloseApp(script) {
@@ -424,9 +425,7 @@ function navStyle(style) {
     if (style == "buttonStyle" && nav.className != "buttonStyle") {
         removeNavDragListeners();
         nav.className = style;
-        nav.onclick = function () {
-            if (currentOpeningElApp) closeApp();
-        };
+        nav.onclick = null; // the three buttons are handled in system/navigation.js
         localStorage.setItem("nav", style);
     } else if (style == "swipe" && nav.className != "swipe") {
         addNavDragListeners();

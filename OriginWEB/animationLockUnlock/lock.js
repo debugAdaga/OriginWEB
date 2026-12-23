@@ -319,7 +319,7 @@ function createAllAnimations(ROWS, COLS) {
 let groupUnlockAnim = allGroupUnlockAnim.anim0;
 
 function lockAnimScreen() {
-    currentAppScreen.querySelectorAll(".iconApp").forEach((icon) => {
+    currentAppScreen.querySelectorAll(":scope > .iconApp").forEach((icon) => {
         const [row, col] = icon.style.gridArea.split("/").map((v) => parseInt(v));
 
         if (!icon) return;
@@ -874,6 +874,7 @@ function fingerBtnPointerUp() {
 function showLockScreen() {
     fingerBtn.addEventListener("pointerdown", fingerBtnPointerDown);
 
+    Layers.hideAll();
     allAppScreen.classList.add("hidden");
     lockScreen.style.display = "flex";
     allAppScreen.style.pointerEvents = "none";

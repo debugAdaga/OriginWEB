@@ -3,8 +3,8 @@
 const Customize = (window.Customize = (() => {
     const KEY = "customize_v1";
     const WALLPAPERS = "/OriginWEB/originData/wallpaper/";
-    const ICONS = "/OriginWEB/originData/iconPacks/exquisite_icons/";
-    const DEFAULTS = {mode: "light", accent: "", icons: "default", font: "", blur: 0, dim: 0, hour12: false, seconds: false, speed: 1, name: "", greet: true};
+    const DEFAULTS = {mode: "light", accent: "", icons: "default", font: "", blur: 0, dim: 0, hour12: false, seconds: false, speed: 1, name: "", greet: true,
+        tint: "", motionApp: "fluid", motionPage: "slide", ccLook: "glass", ccShape: "round", ccBlur: 6, ccAccent: false, ccLabels: true};
 
     const FONTS = {
         "": ["Default", "inherit"],
@@ -23,6 +23,22 @@ const Customize = (window.Customize = (() => {
         ["Desert", "coloros15/wallpaper_10.jpg", "coloros15/wallpaper_10.jpg", "#ff7a1a", "default", "light", 0.4],
         ["Forest", "coloros15/wallpaper_12.jpg", "coloros15/wallpaper_12.jpg", "#34b85a", "tinted", "light", 0.45],
         ["Titanium", "coloros15/wallpaper_2.jpg", "coloros15/wallpaper_2.jpg", "#8e8e93", "dark", "dark", 0.2],
+    ];
+
+    // Wallpapers found on Pinterest, each with its own colours: [file, name, accent, icon look, icon tint, dark mode, glass]
+    const GALLERY = [
+        ["bubbles", "Bubbles", "#3491cb", "color", "#2f8fcf", "dark", 0.1],
+        ["amethyst", "Amethyst", "#8535ca", "tinted", "#b98cff", "dark", 0.15],
+        ["candy", "Candy", "#618dd1", "pastel", "#7a86e0", "light", 0.1],
+        ["mint", "Mint", "#2fa99d", "pastel", "#2fa99d", "light", 0.1],
+        ["rose", "Rose", "#c65379", "color", "#c76b88", "light", 0.15],
+        ["clouds", "Clouds", "#9a5bd0", "pastel", "#a05ccf", "light", 0.1],
+        ["sunset", "Sunset", "#db6857", "color", "#e07a5f", "light", 0.15],
+        ["moonlake", "Moon lake", "#1a6ae5", "color", "#1d6be0", "dark", 0.1],
+        ["summit", "Summit", "#5b78e0", "tinted", "#c9d6ff", "dark", 0.1],
+        ["leaves", "Leaves", "#5f8f68", "pastel", "#5f8f68", "light", 0.3],
+        ["lavender", "Lavender", "#e28450", "tinted", "#ffb27a", "dark", 0.15],
+        ["shadow", "Violet", "#9b5bb0", "color", "#8f62ad", "light", 0.15],
     ];
 
     const rootEl = document.documentElement;
@@ -80,6 +96,8 @@ const Customize = (window.Customize = (() => {
 
         applyAccent();
         phone.dataset.icons = cfg.icons;
+        css("--icon-tint", cfg.tint || cfg.accent);
+        Icons.configure(cfg.icons, cfg.tint || cfg.accent || "#ff5064");
         phone.classList.toggle("customFont", !!cfg.font);
         css("--sys-font", cfg.font ? FONTS[cfg.font]?.[1] ?? "" : "");
 
@@ -161,17 +179,36 @@ const Customize = (window.Customize = (() => {
     function setTheme([, lock, home, accent, icons, mode, amount]) {
         setWallpaper(themeUrl(lock), themeUrl(home));
         glass.set(amount);
-        set({accent, icons, mode});
+        set({accent, icons, mode, tint: ""});
+    }
+    function setGallery([file, , accent, icons, tint, mode, amount]) {
+        const url = themeUrl(`pinterest/${file}.jpg`);
+        setWallpaper(url, url);
+        glass.set(amount);
+        set({accent, icons, tint, mode});
     }
 
-    /** A vivid version of the average wallpaper colour. */
+    /** The strongest colour of the wallpaper: saturated pixels vote for their hue. */
     async function accentFromWallpaper() {
         const url = getComputedStyle(rootEl).getPropertyValue("--bg-wallpaperHome").trim().replace(/^url\(["']?(.*?)["']?\)$/, "$1");
-        const [r, g, b] = (await colorMediumImg(url)).match(/\d+/g).map((n) => n / 255);
-        const max = Math.max(r, g, b),
-            range = max - Math.min(r, g, b);
-        if (range < 0.03) return "#8e8e93";
-        const hue = (max === r ? ((g - b) / range + 6) % 6 : max === g ? (b - r) / range + 2 : (r - g) / range + 4) * 60;
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        const g = Object.assign(document.createElement("canvas"), {width: 40, height: 80}).getContext("2d");
+        g.drawImage(img, 0, 0, 40, 80);
+        const {data} = g.getImageData(0, 0, 40, 80),
+            votes = new Array(24).fill(0);
+        for (let i = 0; i < data.length; i += 4) {
+            const [r, green, b] = [data[i] / 255, data[i + 1] / 255, data[i + 2] / 255],
+                max = Math.max(r, green, b),
+                range = max - Math.min(r, green, b);
+            if (range < 0.06) continue;
+            const angle = max === r ? ((green - b) / range + 6) % 6 : max === green ? (b - r) / range + 2 : (r - green) / range + 4;
+            votes[Math.floor(angle * 4) % 24] += (range * range) / max;
+        }
+        const best = votes.indexOf(Math.max(...votes));
+        if (votes[best] < 1) return "#8e8e93";
+        const hue = best * 15 + 7.5;
         const channel = (n) => {
             const k = (n + hue / 30) % 12; // HSL → RGB with fixed saturation 72 % and lightness 54 %
             return Math.round(255 * (0.54 - 0.72 * 0.46 * Math.max(-1, Math.min(k - 3, 9 - k, 1))))
@@ -230,7 +267,7 @@ const Customize = (window.Customize = (() => {
             el.querySelector("i").classList.toggle("active", cfg[key]);
         });
     }
-    const icon = (file, style = "") => `<i class="czIcon ${style}" style="background-image:url('${ICONS}${file}.png')"></i>`;
+    const icon = (file, style = "") => `<i class="czIcon" data-file="${file}" data-look="${style}"></i>`;
 
     const controls = {
         mode() {
@@ -259,7 +296,7 @@ const Customize = (window.Customize = (() => {
                 slider("Liquid Glass", [0, 1, 0.01], glass.get, glass.set, (v) => (v < 0.05 ? "Clear" : v > 0.95 ? "Tinted" : Math.round(v * 100) + "%"))
             );
             el.append(h("div", "czEnds", "<span>Clear</span><span>Tinted</span>"));
-            return el;
+            return live(el, () => Icons.fill(el));
         },
         accent() {
             const el = h("div", "czAccent");
@@ -287,20 +324,67 @@ const Customize = (window.Customize = (() => {
             });
         },
         icons() {
-            const sample = "com.android.bbkmusic";
-            return choice(
+            const el = choice(
                 "czIconStyles",
                 "Icon style",
-                [
-                    ["default", icon(sample) + "Default"],
-                    ["dark", icon(sample, "dark") + "Dark"],
-                    ["clear", icon(sample, "clear") + "Clear"],
-                    ["tinted", icon(sample, "tinted") + "Tinted"],
-                ],
+                Icons.LOOKS.map(([look, title]) => [look, icon("com.android.bbkmusic", look) + title]),
                 () => cfg.icons,
                 (icons) => set({icons})
             );
+            return live(el, () => Icons.fill(el));
         },
+        /** Colour of repainted icons; the first swatch follows the accent colour. */
+        tint() {
+            const el = h("div", "czAccent");
+            const row = choice(
+                "czSwatches",
+                "Icon colour",
+                ACCENTS.map((color) => [color, color ? `<i style="background:${color}"></i>` : '<i class="auto">A</i>', color || "Same as accent"]),
+                () => cfg.tint,
+                (tint) => set({tint, icons: /tinted|color|pastel/.test(cfg.icons) ? cfg.icons : "color"})
+            );
+            const custom = h("label", "czCustom", '<input type="color" aria-label="Custom icon colour">'),
+                picker = custom.firstChild,
+                match = h("button", "czLink", "Colour from wallpaper");
+            picker.onchange = () => set({tint: picker.value, icons: /tinted|color|pastel/.test(cfg.icons) ? cfg.icons : "color"});
+            match.onclick = () =>
+                accentFromWallpaper().then(
+                    (tint) => set({tint, icons: /tinted|color|pastel/.test(cfg.icons) ? cfg.icons : "color"}),
+                    () => tb_system("Could not read the wallpaper")
+                );
+            row.append(custom);
+            el.append(row, match);
+            return live(el, () => {
+                picker.value = cfg.tint || cfg.accent || "#ff5064";
+                custom.classList.toggle("on", !ACCENTS.includes(cfg.tint));
+            });
+        },
+        gallery() {
+            const row = h("div", "czGallery");
+            for (const item of GALLERY) {
+                const button = h("button", "", `<span><i style="background:${item[2]}"></i><i style="background:${item[4]}"></i></span>${item[1]}`);
+                button.firstChild.style.backgroundImage = themeUrl(`pinterest/${item[0]}.jpg`);
+                button.item = item;
+                button.onclick = () => setGallery(item);
+                row.append(button);
+            }
+            return live(row, () => {
+                const now = localStorage.getItem("wallpaperHome");
+                for (const button of row.children) button.setAttribute("aria-pressed", now === themeUrl(`pinterest/${button.item[0]}.jpg`));
+            });
+        },
+        speed: () =>
+            choice(
+                "czSegment",
+                "Animation speed",
+                [
+                    [1.6, "Relaxed"],
+                    [1, "Normal"],
+                    [0.6, "Fast"],
+                ],
+                () => cfg.speed,
+                (speed) => set({speed})
+            ),
         shape: () =>
             choice(
                 "czSegment",
@@ -447,23 +531,21 @@ const Customize = (window.Customize = (() => {
         const panel = h("div", "appInApp", '<div class="backBtnForAppInApp">Appearance</div><div class="scrollYSettings"><div class="scrollContent czPanel"></div></div>');
         panel.id = "app_SettingsAppAppearance";
         const content = panel.querySelector(".scrollContent");
-        const card = (title, ...parts) => {
-            const el = h("section", "czCard", title && `<h4>${title}</h4>`);
-            el.append(...parts);
-            content.append(el);
-        };
-        card("Themes", controls.themes());
-        card("Mode", controls.mode());
-        card("Liquid Glass", controls.glass());
-        card("Accent colour", controls.accent());
-        card("Icons", controls.icons(), controls.shape());
-        card(
+        const add = (...parts) => content.append(card(...parts));
+        add("Wallpapers with matching colours", controls.gallery());
+        add("Themes", controls.themes());
+        add("Mode", controls.mode());
+        add("Liquid Glass", controls.glass());
+        add("Accent colour", controls.accent());
+        add("Icons", controls.icons(), controls.shape());
+        add("Icon colour", controls.tint());
+        add(
             "Home wallpaper",
             slider("Blur", [0, 24, 1], () => cfg.blur, (blur) => set({blur}), (v) => v + " px"),
             slider("Dim", [0, 70, 1], () => cfg.dim, (dim) => set({dim}), (v) => v + "%")
         );
-        card("Create a wallpaper", wallpaperMaker());
-        card(
+        add("Create a wallpaper", wallpaperMaker());
+        add(
             "System font",
             choice(
                 "czSegment wrap fonts",
@@ -473,23 +555,10 @@ const Customize = (window.Customize = (() => {
                 (font) => set({font})
             )
         );
-        card("Clock", toggle("12-hour clock", "hour12"), toggle("Show seconds", "seconds", "In the status bar"));
-        card(
-            "Animation speed",
-            choice(
-                "czSegment",
-                "Animation speed",
-                [
-                    [1.6, "Relaxed"],
-                    [1, "Normal"],
-                    [0.6, "Fast"],
-                ],
-                () => cfg.speed,
-                (speed) => set({speed})
-            )
-        );
+        add("Clock", toggle("12-hour clock", "hour12"), toggle("Show seconds", "seconds", "In the status bar"));
+        add("Animation speed", controls.speed());
         const name = controls.name();
-        card("Personal greeting", live(name, () => document.activeElement !== name && (name.value = cfg.name)), toggle("Greet me on the lock screen", "greet"));
+        add("Personal greeting", live(name, () => document.activeElement !== name && (name.value = cfg.name)), toggle("Greet me on the lock screen", "greet"));
 
         const replay = h("button", "czButton", "Show welcome screen again"),
             reset = h("button", "czButton danger", "Reset appearance");
@@ -512,19 +581,35 @@ const Customize = (window.Customize = (() => {
             set({...DEFAULTS, name: cfg.name});
             tb_system("Appearance reset");
         };
-        card("", replay, reset);
+        add("", replay, reset);
 
         document.querySelector("#app_settings .appDisplay").append(panel);
-
+        addItem(panel.id, "Appearance", "wallpapers &#x2022; themes &#x2022; icons &#x2022; fonts &#x2022; greeting", "M12 2a10 10 0 1 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 22 10.8C22 5.9 17.5 2 12 2ZM6.5 13a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3-4.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3 4.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z", "app_SettingsAppAbout");
+    }
+    /** Adds a line to the main list of Settings, after the line that opens `after`. */
+    function addItem(id, title, hint, path, after) {
         const item = h(
             "div",
             "settingsItem brTop brBottom",
-            `<div class="settingsIcon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 22 10.8C22 5.9 17.5 2 12 2ZM6.5 13a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3-4.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3 4.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z"/></svg></div>
-             <div class="sortByY"><div class="settingsText">Appearance</div><div class="settingsTextSmall">themes &#x2022; Liquid Glass &#x2022; icons &#x2022; fonts &#x2022; greeting</div></div>
+            `<div class="settingsIcon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${path}"/></svg></div>
+             <div class="sortByY"><div class="settingsText">${title}</div><div class="settingsTextSmall">${hint}</div></div>
              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M320-39 210-148l332-332-332-332 110-110 441 442L320-39Z"/></svg>`
         );
-        item.dataset.openappid = panel.id;
-        document.querySelector('#contentScrollYSettingsMain [data-openAppId="app_SettingsAppAbout"]').after(item);
+        item.dataset.openappid = id;
+        document.querySelector(`#contentScrollYSettingsMain [data-openappid="${after}"]`).after(item);
+    }
+    /** A complete Settings page made of cards, used by other system scripts. */
+    function page({id, title, hint, icon: path, after, build}) {
+        const panel = h("div", "appInApp", `<div class="backBtnForAppInApp">${title}</div><div class="scrollYSettings"><div class="scrollContent czPanel"></div></div>`);
+        panel.id = id;
+        panel.querySelector(".scrollContent").append(...build());
+        document.querySelector("#app_settings .appDisplay").append(panel);
+        addItem(id, title, hint, path, after);
+    }
+    function card(title, ...parts) {
+        const el = h("section", "czCard", title && `<h4>${title}</h4>`);
+        el.append(...parts);
+        return el;
     }
 
     buildPanel();
@@ -541,5 +626,5 @@ const Customize = (window.Customize = (() => {
     document.getElementById("inputRangeIconBRadius").addEventListener("input", () => setTimeout(changed));
     setInterval(paintGreeting, 30000);
 
-    return {get: () => ({...cfg}), set, controls, h, live, hello};
+    return {get: () => ({...cfg}), set, controls, h, live, hello, choice, slider, toggle, card, page};
 })());

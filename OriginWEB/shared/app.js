@@ -126,5 +126,8 @@ function onLifecycle(show, hide = () => {}) {
     if (isAppOpen()) window.onAppState(true);
 }
 
+/** `handler` returns true when it has gone one step back inside the app. */
+const onBack = (handler) => (window.osBack = () => !!handler());
+
 // System shortcuts keep working while the focus is inside an app.
 window.addEventListener("keydown", (e) => OS?.handleKey(e));

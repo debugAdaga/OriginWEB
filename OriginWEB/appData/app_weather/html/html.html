@@ -101,6 +101,7 @@
             () => toast("Location is not available")
         );
     };
+    onBack(() => !$("#form").hidden && ($("#form").hidden = $("#found").hidden = true));
     onLifecycle(() => refresh());
 </script>
 </body>

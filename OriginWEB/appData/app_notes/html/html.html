@@ -101,6 +101,7 @@
         $("#tints").append(b);
     });
     render();
+    onBack(() => current && (close(), true));
     onLifecycle(() => {}, () => current && close());
 </script>
 </body>

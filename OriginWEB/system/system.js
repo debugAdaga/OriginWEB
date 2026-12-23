@@ -34,6 +34,16 @@ const OS = (window.OS = (() => {
             display.replaceChildren(frame);
         }));
     }
+    /** Closes an app for good (recent apps): the next start loads it again. */
+    function unloadApp(id) {
+        const display = $(`#${id} .appDisplay`);
+        if (!isFrameApp(id) || !display?.ready) return;
+        display.querySelector("iframe")?.contentWindow?.onAppState?.(false);
+        display.replaceChildren();
+        delete display.ready;
+        if (id === "app_music" && music.playing) setMusic({name: "Not playing", cover: "", playing: false});
+        if (id === "app_clock") clockIsland.hide();
+    }
     const notifyApp = (id, open) => loadApp(id).then((win) => win?.onAppState?.(open));
 
     /** Opens an app and then runs `action(appWindow)`, e.g. to show a certain note. */
@@ -322,20 +332,14 @@ const OS = (window.OS = (() => {
                     () => {}
                 )
             );
-        const apps = [...document.querySelectorAll(".iconApp")].filter((el) =>
-            $("label", el).textContent.trim().toLowerCase().includes(lower)
-        );
+        const apps = [...document.querySelectorAll(".iconApp:not(.folder)")].filter((el) => Icons.name(el).toLowerCase().includes(lower));
         if (apps.length) {
             const grid = document.createElement("div");
             grid.className = "apps";
             for (const el of apps) {
-                const b = document.createElement("button"),
-                    size1x1 = el.dataset.image1x1;
-                b.innerHTML = `<i></i><span>${esc($("label", el).textContent.trim())}</span>`;
-                $("i", b).style.backgroundImage =
-                    size1x1 && size1x1 !== "1"
-                        ? `url("/OriginWEB/originData/iconPacks/${iconType}/${size1x1}")`
-                        : el.style.backgroundImage;
+                const b = document.createElement("button");
+                b.innerHTML = `<i></i><span>${esc(Icons.name(el))}</span>`;
+                Icons.image(el).then((url) => ($("i", b).style.backgroundImage = `url("${url}")`));
                 b.onclick = () => {
                     closeSpotlight();
                     if (currentOpeningElApp?.id !== el.dataset.app) openAppByID(el.dataset.app);
@@ -374,6 +378,9 @@ const OS = (window.OS = (() => {
         else if (dy > 45) {
             swipe = null;
             openSpotlight();
+        } else if (dy < -45) {
+            swipe = null;
+            Nav.library();
         }
     });
     window.addEventListener("pointerup", () => (swipe = null));
@@ -388,27 +395,33 @@ const OS = (window.OS = (() => {
         }
         if (e.key === "Escape") {
             if (!ringScreen.hidden) stopRinging();
-            else if (spotlightOpen()) closeSpotlight();
-            else if (controlCenter.classList.contains("open")) closeCC();
-            else if (currentOpeningElApp) {
-                window.focus();
-                closeApp();
-            }
+            else Nav.back();
             return;
         }
         const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
         if (typing || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
         if (e.code === "KeyL") powerBtnEvent();
         if (e.code === "KeyM") control("toggle");
+        if (e.code === "KeyH") Nav.home();
+        if (e.code === "KeyA") Nav.library();
+        if (e.code === "KeyR") Nav.recents();
     }
     window.addEventListener("keydown", handleKey);
 
     const help = document.createElement("div");
     help.id = "helpPanel";
     help.innerHTML =
-        '<button type="button">Search</button><span><kbd>Ctrl</kbd> <kbd>K</kbd> search &nbsp;(or swipe down)</span><span><kbd>Esc</kbd> back to home</span><span><kbd>M</kbd> play / pause music</span><span><kbd>L</kbd> lock / unlock</span>';
+        '<button type="button">Search</button><span><kbd>Ctrl</kbd> <kbd>K</kbd> search &nbsp;(or swipe down)</span><span><kbd>Esc</kbd> back &nbsp;<kbd>H</kbd> home</span><span><kbd>A</kbd> all apps &nbsp;(or swipe up)</span><span><kbd>R</kbd> recent apps</span><span><kbd>M</kbd> play / pause music</span><span><kbd>L</kbd> lock / unlock</span>';
     $("button", help).onclick = openSpotlight;
     document.getElementById("in4").append(help);
 
-    return {isFrameApp, loadApp, notifyApp, volume, ring, clockIsland, setMusic, handleKey, openSpotlight};
+    /** Closes search or the control centre; tells whether there was something to close. */
+    function closeOverlay() {
+        const open = spotlightOpen() || controlCenter.classList.contains("open");
+        closeSpotlight();
+        closeCC();
+        return open;
+    }
+
+    return {paintMusic, unloadApp, closeOverlay, isFrameApp, loadApp, notifyApp, volume, ring, clockIsland, setMusic, handleKey, openSpotlight};
 })());
