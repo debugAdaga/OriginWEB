@@ -1,155 +1,162 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Document</title>
-        <style>
-            @font-face {
-                font-family: "digital-7";
-                src: url("/originData/font/digital-7.ttf") format("truetype");
-            }
-            body {
-                position: absolute;
-                height: 100%;
-                width: 100%;
-                margin: 0;
-                padding: none;
-                overflow: hidden;
-            }
-            p {
-                position: absolute;
-                top: 50%;
-                left: 50%;
-                translate: -50% -50%;
-                font-size: 20px;
-                color: white;
-            }
-            .startBtn {
-                cursor: pointer;
-                position: absolute;
-                display: flex;
-                top: 50%;
-                left: 50%;
-                translate: -50% -50%;
-                padding: 5px;
-                background: orange;
-                border-radius: 50%;
-                user-select: none;
-                height: 60px;
-                width: 60px;
-                font-size: 20px;
-                font-family: sans-serif;
-                align-items: center;
-                justify-content: center;
-                text-align: center;
-                transition: all 0.1s;
-            }
-            .startBtn:active {
-                scale: 0.95;
-            }
-            .screen {
-                position: absolute;
-                top: calc(50% - 70px);
-                left: 50%;
-                translate: -50% -50%;
-                background: black;
-                justify-content: center;
-                align-items: center;
-                font-size: 50px;
-                color: white;
-                font-size: 30px;
-                font-family: "digital-7", monospace;
-                padding: 10px;
-                background-color: #80808052;
-                border-radius: 8px;
-                min-width: 150px;
-                text-align: end;
-            }
-        </style>
-    </head>
-    <body>
-        <div class="screen">00:00:00</div>
-        <p class="startBtn">start</p>
-    </body>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="/OriginWEB/shared/app.css" />
+<script src="/OriginWEB/shared/app.js"></script>
+<title>Clock</title>
+<style>
+    @font-face { font-family: "digital-7"; src: url("/OriginWEB/originData/font/digital-7 (mono).ttf") format("truetype"); }
+    .big { font: 46px "digital-7", monospace; text-align: center; padding: 34px 0 26px; }
+    .center { display: flex; justify-content: center; gap: 12px; }
+    .switch { width: 42px; height: 25px; border-radius: 99px; background: var(--soft); padding: 3px; flex: none; }
+    .switch::after { content: ""; display: block; width: 19px; height: 19px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0005; transition: translate 0.2s; }
+    .switch.on { background: var(--accent); }
+    .switch.on::after { translate: 17px; }
+    .time { font-size: 23px; font-weight: 300; }
+    .wheel { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 26px 0; }
+    .wheel input { width: 62px; text-align: center; font-size: 27px; padding: 10px 2px; }
+    .laps { margin-top: 16px; }
+    .laps div { display: flex; justify-content: space-between; padding: 5px 2px; }
+    select.field { appearance: none; }
+</style>
+</head>
+<body>
+<header><h1>Clock</h1></header>
+<div class="tabs" id="tabs"><button data-tab="world" class="on">World</button><button data-tab="alarm">Alarm</button><button data-tab="watch">Stopwatch</button><button data-tab="timer">Timer</button></div>
+<main>
+    <section id="world"><div class="big" id="local"></div><div id="zones"></div><select class="field" id="zone" aria-label="Add city"></select></section>
+    <section id="alarm" hidden>
+        <form class="card row" id="alarmForm"><input class="field" type="time" id="alarmTime" required aria-label="Alarm time" /><button class="pill primary">Add</button></form>
+        <div id="alarms"></div>
+        <p class="muted small" style="text-align:center;padding:0 16px">Alarms ring while OriginWEB is open in a tab.</p>
+    </section>
+    <section id="watch" hidden><div class="big" id="watchTime">00:00.00</div><div class="center"><button class="pill" id="watchLap">Lap</button><button class="pill primary" id="watchGo">Start</button></div><div class="laps card" id="laps" hidden></div></section>
+    <section id="timer" hidden>
+        <div class="wheel" id="wheel"><input class="field" id="tH" type="number" min="0" max="23" value="0" aria-label="Hours" />:<input class="field" id="tM" type="number" min="0" max="59" value="5" aria-label="Minutes" />:<input class="field" id="tS" type="number" min="0" max="59" value="0" aria-label="Seconds" /></div>
+        <div class="big" id="timerTime" hidden></div>
+        <div class="center"><button class="pill" id="timerReset" hidden>Cancel</button><button class="pill primary" id="timerGo">Start</button></div>
+        <div class="center" id="presets" style="margin-top:20px"></div>
+    </section>
+</main>
+<script>
+    const two = (n) => String(Math.floor(n)).padStart(2, "0");
+    const hms = (ms) => { const s = Math.ceil(ms / 1000); return `${two(s / 3600)}:${two((s / 60) % 60)}:${two(s % 60)}`; };
+    const brief = (ms) => hms(ms).replace(/^00:/, ""); // the island is narrow
+    $$("#tabs button").forEach((b) => (b.onclick = () => openTab(b.dataset.tab)));
+    function openTab(name) {
+        $$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+        $$("main > section").forEach((s) => (s.hidden = s.id !== name));
+    }
 
-    <script>
-        const id = window.parent.getIdApp(window.frameElement);
-        const screen = document.querySelector(".screen");
-        const startBtn = document.querySelector(".startBtn");
-        startBtn.hander = function (e) {
-            if (startBtn.textContent === "start") {
-                window.parent.addIsland(
-                    "clock",
-                    window.parent.getIdApp(window.frameElement),
-                    "clock",
-                    "",
-                    "auto",
-                    () => {
-                        window.parent.closeIsland();
-                        setTimeout(() => {
-                            window.parent.removeIsland(window.parent.getIdApp(window.frameElement));
-                            h = 0;
-                            m = 0;
-                            s = 0;
-                            screen.textContent = "00:00:00";
-                        }, 520);
-                    },
-                    window.parent.getIframeByIdApp(window.parent.getIdApp(window.frameElement)).contentWindow.stopTimer
-                );
-                startTimer();
-            } else {
-                stopTimer(e);
-            }
-        };
-
-        startBtn.addEventListener("click", startBtn.hander);
-
-        let h = 0;
-        let m = 0;
-        let s = 0;
-
-        let idTimer = null;
-        function startTimer() {
-            if (idTimer) return;
-
-            startBtn.textContent = "pause";
-
-            idTimer = setInterval(() => {
-                s++;
-                if (s === 60) {
-                    s = 0;
-                    m++;
-                }
-                if (m === 60) {
-                    m = 0;
-                    h++;
-                }
-
-                const hh = String(h).padStart(2, "0");
-                const mm = String(m).padStart(2, "0");
-                const ss = String(s).padStart(2, "0");
-
-                window.parent.updateIsland(id, "text", `${hh}:${mm}:${ss}`);
-
-                screen.textContent = `${hh}:${mm}:${ss}`;
-            }, 1000);
+    // ---- world clock ----
+    const CITIES = {"Europe/Moscow": "Moscow", "Europe/London": "London", "Europe/Paris": "Paris", "America/New_York": "New York", "America/Los_Angeles": "Los Angeles", "Asia/Dubai": "Dubai", "Asia/Ho_Chi_Minh": "Ho Chi Minh City", "Asia/Shanghai": "Shanghai", "Asia/Tokyo": "Tokyo", "Australia/Sydney": "Sydney"};
+    const zones = () => store.get("clock_zones", ["Europe/London", "America/New_York", "Asia/Tokyo"]);
+    function renderZones() {
+        $("#zones").innerHTML = "";
+        for (const z of zones()) {
+            const el = document.createElement("div");
+            el.className = "card row";
+            el.innerHTML = `<div class="grow"><b>${CITIES[z]}</b><div class="muted small"></div></div><span class="time"></span><button class="muted" aria-label="Remove ${CITIES[z]}">✕</button>`;
+            el.dataset.zone = z;
+            $("button", el).onclick = () => { store.set("clock_zones", zones().filter((x) => x !== z)); renderZones(); };
+            $("#zones").append(el);
         }
+        $("#zone").innerHTML = '<option value="">+ Add city</option>' + Object.entries(CITIES).filter(([z]) => !zones().includes(z)).map(([z, n]) => `<option value="${z}">${n}</option>`).join("");
+        tick();
+    }
+    $("#zone").onchange = (e) => { if (e.target.value) store.set("clock_zones", [...zones(), e.target.value]); renderZones(); };
+    function tick() {
+        const now = new Date();
+        $("#local").textContent = now.toLocaleTimeString("en-GB");
+        $$("[data-zone]").forEach((el) => {
+            const timeZone = el.dataset.zone;
+            $(".time", el).textContent = now.toLocaleTimeString("en-GB", {timeZone, hour: "2-digit", minute: "2-digit"});
+            $(".muted", el).textContent = now.toLocaleDateString("en-US", {timeZone, weekday: "short", month: "short", day: "numeric"});
+        });
+    }
 
-        function stopTimer(e) {
-            const el = e.currentTarget;
-
-            startBtn.textContent = "start";
-
-            console.log("asd");
-            if (el.dataset.btn === "resume") {
-                el.dataset.btn = "pause";
-                startTimer();
-            } else {
-                el.dataset.btn = "resume";
-                if (idTimer) clearInterval(idTimer);
-                idTimer = null;
-            }
+    // ---- alarms (they are fired by the system, see system/system.js) ----
+    const alarms = () => store.get("alarms_v1", []);
+    function renderAlarms() {
+        $("#alarms").innerHTML = "";
+        for (const a of alarms().sort((x, y) => x.time.localeCompare(y.time))) {
+            const el = document.createElement("div");
+            el.className = "card row";
+            el.innerHTML = `<div class="grow time">${a.time}</div><button class="switch ${a.on ? "on" : ""}" role="switch" aria-checked="${a.on}" aria-label="Alarm ${a.time}"></button><button class="muted" aria-label="Delete alarm">✕</button>`;
+            const [toggle, remove] = $$("button", el);
+            toggle.onclick = () => { store.set("alarms_v1", alarms().map((x) => (x.id === a.id ? {...x, on: !x.on, fired: ""} : x))); renderAlarms(); };
+            remove.onclick = () => { store.set("alarms_v1", alarms().filter((x) => x.id !== a.id)); renderAlarms(); };
+            $("#alarms").append(el);
         }
-    </script>
+    }
+    $("#alarmForm").onsubmit = (e) => {
+        e.preventDefault();
+        store.set("alarms_v1", [...alarms(), {id: Date.now(), time: $("#alarmTime").value, on: true}]);
+        renderAlarms();
+        toast(`Alarm set for ${$("#alarmTime").value}`);
+    };
+
+    // ---- stopwatch and timer share the island at the top of the phone ----
+    const watch = {start: 0, saved: 0, laps: []};
+    const timer = {end: 0, left: 0};
+    const elapsed = () => watch.saved + (watch.start ? Date.now() - watch.start : 0);
+    const remaining = () => (timer.end ? Math.max(0, timer.end - Date.now()) : timer.left);
+    let islandFor = "";
+    function showIsland(kind) {
+        islandFor = kind;
+        OS.clockIsland.show(() => (kind === "watch" ? resetWatch() : resetTimer()), () => (kind === "watch" ? toggleWatch() : toggleTimer()));
+    }
+    function dropIsland(kind) { if (islandFor === kind) { islandFor = ""; OS.clockIsland.hide(); } }
+
+    const watchText = () => { const t = elapsed(); return `${t >= 3600000 ? two(t / 3600000) + ":" : ""}${two((t / 60000) % 60)}:${two((t / 1000) % 60)}.${two((t / 10) % 100)}`; };
+    function toggleWatch() {
+        if (watch.start) { watch.saved = elapsed(); watch.start = 0; } else { watch.start = Date.now(); showIsland("watch"); }
+        paintWatch();
+    }
+    function resetWatch() { Object.assign(watch, {start: 0, saved: 0, laps: []}); dropIsland("watch"); paintWatch(); }
+    function paintWatch() {
+        $("#watchTime").textContent = watchText();
+        $("#watchGo").textContent = watch.start ? "Pause" : watch.saved ? "Resume" : "Start";
+        $("#watchLap").textContent = !watch.start && watch.saved ? "Reset" : "Lap";
+        $("#laps").hidden = !watch.laps.length;
+        if ($("#laps").childElementCount !== watch.laps.length) $("#laps").innerHTML = watch.laps.map((l, i) => `<div><span class="muted">Lap ${watch.laps.length - i}</span>${l}</div>`).join("");
+        if (islandFor === "watch") OS.clockIsland.update(brief(Math.floor(elapsed() / 1000) * 1000), !!watch.start);
+    }
+    $("#watchGo").onclick = toggleWatch;
+    $("#watchLap").onclick = () => { if (watch.start) watch.laps.unshift(watchText()); else resetWatch(); paintWatch(); };
+
+    function startTimer(ms) { if (ms <= 0) return toast("Set the time first"); timer.left = ms; timer.end = Date.now() + ms; showIsland("timer"); paintTimer(); }
+    function toggleTimer() { if (timer.end) { timer.left = remaining(); timer.end = 0; paintTimer(); } else startTimer(timer.left); }
+    function resetTimer() { timer.end = timer.left = 0; dropIsland("timer"); paintTimer(); }
+    function paintTimer() {
+        const active = !!(timer.end || timer.left);
+        $("#wheel").hidden = $("#presets").hidden = active;
+        $("#timerTime").hidden = $("#timerReset").hidden = !active;
+        $("#timerTime").textContent = hms(remaining());
+        $("#timerGo").textContent = timer.end ? "Pause" : active ? "Resume" : "Start";
+        if (islandFor === "timer") OS.clockIsland.update(brief(remaining()), !!timer.end);
+        if (timer.end && !remaining()) { resetTimer(); OS.ring("Timer", "Time is up"); }
+    }
+    const typed = (id, max) => Math.min(max, Math.max(0, Math.floor(+$(id).value || 0)));
+    $("#timerGo").onclick = () => (timer.end || timer.left ? toggleTimer() : startTimer((typed("#tH", 23) * 3600 + typed("#tM", 59) * 60 + typed("#tS", 59)) * 1000));
+    $("#timerReset").onclick = resetTimer;
+    for (const m of [1, 3, 10, 25]) {
+        const b = document.createElement("button");
+        b.className = "pill small";
+        b.textContent = m + "m";
+        b.onclick = () => startTimer(m * 60000);
+        $("#presets").append(b);
+    }
+    window.startTimer = startTimer;
+    window.openTab = openTab;
+    // Everything is computed from Date.now(), so throttled background tabs stay accurate.
+    setInterval(() => { if (watch.start) paintWatch(); if (timer.end) paintTimer(); }, 50);
+    setInterval(() => isAppOpen() && tick(), 1000);
+    renderZones();
+    renderAlarms();
+    onLifecycle(() => { tick(); renderAlarms(); });
+</script>
+</body>
 </html>

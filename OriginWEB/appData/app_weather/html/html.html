@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="/OriginWEB/shared/app.css" />
+<script src="/OriginWEB/shared/app.js"></script>
+<title>Weather</title>
+<script src="/OriginWEB/shared/weather.js"></script>
+<style>
+    body { background: linear-gradient(#2f80d8, #7fb9ee); color: #fff; --card: #ffffff2b; --text: #fff; --soft: #ffffff2b; --muted: #ffffffb8; transition: background 0.4s; }
+    body.night { background: linear-gradient(#0d1636, #3b3f77); }
+    body.grey { background: linear-gradient(#4d5f73, #8d9cab); }
+    .now { text-align: center; padding: 4px 0 18px; }
+    .now b { display: block; font-size: 72px; font-weight: 200; line-height: 1.1; }
+    .hours { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; text-align: center; }
+    .hours i, .days i { font-style: normal; font-size: 18px; display: block; }
+    .hours small { color: #bfe2ff; display: block; height: 14px; }
+    .days { display: grid; grid-template-columns: 1fr 26px auto 60px auto; align-items: center; gap: 7px 8px; }
+    .bar { height: 4px; border-radius: 4px; background: #ffffff35; position: relative; }
+    .bar u { position: absolute; inset-block: 0; border-radius: 4px; background: linear-gradient(90deg, #8fd3ff, #ffd36b); }
+    .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .facts .card { margin: 0; }
+    .facts b { display: block; font-size: 18px; }
+    ::placeholder { color: #ffffffb0; }
+    .found button { display: block; width: 100%; text-align: left; padding: 7px 4px; }
+</style>
+</head>
+<body>
+<header>
+    <h1 id="city">Weather</h1>
+    <button class="round" id="locate" aria-label="Use my location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></button>
+    <button class="round" id="find" aria-label="Search city"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 5 5"/></svg></button>
+</header>
+<main>
+    <form id="form" hidden><input class="field" id="query" placeholder="City name" aria-label="City name" autocomplete="off" /></form>
+    <div class="card found" id="found" style="margin-top:8px" hidden></div>
+    <div id="view"><div class="empty" style="color:#fff">Loading…</div></div>
+</main>
+<script>
+    const deg = (n) => `${Math.round(n)}°`;
+    function render(w, stale) {
+        const c = w.current, now = Weather.describe(c.weather_code, c.is_day);
+        document.body.className = !c.is_day ? "night" : c.weather_code > 2 ? "grey" : "";
+        $("#city").textContent = w.city.name;
+        const start = Math.max(0, w.hourly.time.findIndex((t) => t >= c.time.slice(0, 13)));
+        const hours = w.hourly.time.slice(start, start + 24).map((t, i) => {
+            const k = start + i, rain = w.hourly.precipitation_probability[k];
+            return `<div>${i ? t.slice(11, 16) : "Now"}<i>${Weather.describe(w.hourly.weather_code[k], w.hourly.is_day[k]).icon}</i><small>${rain >= 20 ? rain + "%" : ""}</small>${deg(w.hourly.temperature_2m[k])}</div>`;
+        }).join("");
+        const d = w.daily, lo = Math.min(...d.temperature_2m_min), hi = Math.max(...d.temperature_2m_max), span = hi - lo || 1;
+        const days = d.time.map((t, i) => {
+            const a = d.temperature_2m_min[i], b = d.temperature_2m_max[i];
+            const name = i ? new Date(t + "T12:00").toLocaleDateString("en-US", {weekday: "short"}) : "Today";
+            return `<span>${name}</span><i>${Weather.describe(d.weather_code[i]).icon}</i><span class="muted">${deg(a)}</span><span class="bar"><u style="left:${((a - lo) / span) * 100}%;right:${((hi - b) / span) * 100}%"></u></span><span>${deg(b)}</span>`;
+        }).join("");
+        const fact = (k, v) => `<div class="card"><span class="muted small">${k}</span><b>${v}</b></div>`;
+        $("#view").innerHTML = `
+            <div class="now"><b>${deg(c.temperature_2m)}</b>${now.icon} ${now.text}<br><span class="muted">H:${deg(d.temperature_2m_max[0])} L:${deg(d.temperature_2m_min[0])}</span>${stale ? '<br><span class="small">Offline — last saved forecast</span>' : ""}</div>
+            <div class="card hours">${hours}</div><div class="card days">${days}</div>
+            <div class="facts">${fact("Feels like", deg(c.apparent_temperature))}${fact("Humidity", c.relative_humidity_2m + "%")}${fact("Wind", Math.round(c.wind_speed_10m) + " km/h")}${fact("UV index", Math.round(d.uv_index_max[0] ?? 0))}${fact("Sunrise", d.sunrise[0].slice(11))}${fact("Sunset", d.sunset[0].slice(11))}</div>`;
+    }
+    async function refresh(force) {
+        try {
+            render(await Weather.load(force));
+            host.dispatchEvent(new Event("os:data"));
+        } catch {
+            if (Weather.cached) return render(Weather.cached, true);
+            $("#view").innerHTML = '<div class="empty" style="color:#fff">Could not load the forecast.<br><br><button class="pill" onclick="refresh(true)">Try again</button></div>';
+        }
+    }
+    function pick(city) {
+        Weather.city = city;
+        $("#form").hidden = $("#found").hidden = true;
+        $("#query").value = "";
+        $("#view").innerHTML = '<div class="empty" style="color:#fff">Loading…</div>';
+        refresh(true);
+    }
+    $("#find").onclick = () => { $("#form").hidden = !$("#form").hidden; $("#found").hidden = true; if (!$("#form").hidden) $("#query").focus(); };
+    $("#form").onsubmit = async (e) => {
+        e.preventDefault();
+        const q = $("#query").value.trim(), box = $("#found");
+        if (!q) return;
+        box.hidden = false;
+        box.textContent = "Searching…";
+        try {
+            const list = await Weather.search(q);
+            box.innerHTML = list.length ? "" : "Nothing found";
+            for (const city of list) {
+                const b = document.createElement("button");
+                b.innerHTML = `${esc(city.name)}<br><span class="muted small">${esc(city.region)}</span>`;
+                b.onclick = () => pick(city);
+                box.append(b);
+            }
+        } catch { box.textContent = "No connection"; }
+    };
+    $("#locate").onclick = () => {
+        if (!navigator.geolocation) return toast("Location is not supported");
+        navigator.geolocation.getCurrentPosition(
+            ({coords}) => pick({name: "My location", region: "", lat: coords.latitude, lon: coords.longitude}),
+            () => toast("Location is not available")
+        );
+    };
+    onLifecycle(() => refresh());
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="/OriginWEB/shared/app.css" />
+<script src="/OriginWEB/shared/app.js"></script>
+<title>Compass</title>
+<style>
+    body { background: #0b0b0d; color: #fff; align-items: center; }
+    #dial { width: 230px; height: 230px; touch-action: none; cursor: grab; margin-top: 26px; }
+    #dial text { fill: #fff; stroke: none; font: 600 15px "Noto Sans", sans-serif; text-anchor: middle; dominant-baseline: central; }
+    #value { font-size: 52px; font-weight: 200; margin-top: 18px; }
+    .pill { background: #26262b; }
+    #hint { color: #9a9aa3; text-align: center; padding: 6px 26px; }
+</style>
+</head>
+<body>
+<svg id="dial" viewBox="-115 -115 230 230" role="img" aria-label="Compass dial"><g id="rose"></g><path d="M0-112v20" stroke="#fff" stroke-width="3"/></svg>
+<div id="value">0° N</div>
+<div id="hint"></div>
+<button class="pill" id="allow" hidden>Use motion sensor</button>
+<script>
+    const NAMES = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+    let ticks = "";
+    for (let a = 0; a < 360; a += 5) ticks += `<path transform="rotate(${a})" d="M0-88v${a % 30 ? 6 : 12}" stroke="${a % 30 ? "#555" : "#ccc"}" stroke-width="1.5"/>`;
+    ["N", "E", "S", "W"].forEach((n, i) => (ticks += `<text transform="rotate(${i * 90}) translate(0 -62)" ${n === "N" ? 'style="fill:#ff5064"' : ""}>${n}</text>`));
+    $("#rose").innerHTML = ticks + '<path d="M0-46 9 0h-18Z" fill="#ff5064" stroke="none"/><path d="M0 46 9 0h-18Z" fill="#ddd" stroke="none"/><circle r="4" fill="#0b0b0d" stroke="none"/>';
+    let heading = 0, sensor = false, drag = null;
+    function draw(h) {
+        heading = (h + 360) % 360;
+        $("#rose").setAttribute("transform", `rotate(${-heading})`);
+        $("#value").textContent = `${Math.round(heading) % 360}° ${NAMES[Math.round(heading / 45) % 8]}`;
+    }
+    const hint = () => ($("#hint").textContent = sensor ? "Hold the phone flat" : "No motion sensor found — drag the dial to turn it");
+    function onTurn(e) {
+        const h = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? 360 - e.alpha : null);
+        if (h == null) return;
+        if (!sensor) { sensor = true; $("#allow").hidden = true; hint(); }
+        draw(h);
+    }
+    const TURN = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
+    const angle = (e) => { const r = $("#dial").getBoundingClientRect(); return (Math.atan2(e.clientY - r.y - r.height / 2, e.clientX - r.x - r.width / 2) * 180) / Math.PI; };
+    $("#dial").onpointerdown = (e) => { if (sensor) return; $("#dial").setPointerCapture(e.pointerId); drag = {from: angle(e), heading}; };
+    $("#dial").onpointermove = (e) => drag && draw(drag.heading - (angle(e) - drag.from));
+    $("#dial").onpointerup = $("#dial").onpointercancel = () => (drag = null);
+    $("#allow").hidden = typeof DeviceOrientationEvent === "undefined" || !DeviceOrientationEvent.requestPermission;
+    $("#allow").onclick = async () => { if ((await DeviceOrientationEvent.requestPermission()) !== "granted") toast("Sensor access was denied"); };
+    hint();
+    onLifecycle(() => addEventListener(TURN, onTurn), () => removeEventListener(TURN, onTurn));
+</script>
+</body>
+</html>

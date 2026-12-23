@@ -1,1 +1,254 @@
-<div>HELLO WORD</div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="/OriginWEB/shared/app.css" />
+<script src="/OriginWEB/shared/app.js"></script>
+<title>Music</title>
+<style>
+    #cover { height: 150px; border-radius: 26px; position: relative; overflow: hidden; transition: background 0.5s; }
+    #cover canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #name { font-size: 17px; font-weight: 700; margin-top: 10px; }
+    #seek { width: 100%; height: 18px; margin: 6px 0 0; accent-color: var(--accent); cursor: pointer; }
+    .buttons { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 10px; }
+    .buttons #play { width: 50px; height: 50px; }
+    .buttons #play svg { width: 24px; height: 24px; }
+    .buttons .on { color: var(--accent); }
+    .track { width: 100%; text-align: left; padding: 6px 2px; }
+    .track i { width: 36px; height: 36px; border-radius: 11px; flex: none; }
+    .track.on b { color: var(--accent); }
+</style>
+</head>
+<body>
+<header><h1>Music</h1><button class="round" id="import" aria-label="Import music"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></header>
+<input type="file" id="input" accept="audio/*" multiple hidden />
+<main>
+    <div id="cover"><canvas id="bars" width="480" height="300"></canvas></div>
+    <div id="name" class="cut"></div><div id="artist" class="muted small"></div>
+    <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position" />
+    <div class="row small muted" style="justify-content:space-between"><span id="now">0:00</span><span id="total">0:00</span></div>
+    <div class="buttons">
+        <button id="shuffle" aria-label="Shuffle"><svg viewBox="0 0 24 24"><path d="M3 7h4l10 10h4M3 17h4l3-3m4-4 3-3h4m-3-3 3 3-3 3m0 4 3 3-3 3"/></svg></button>
+        <button id="prev" aria-label="Previous"><svg class="solid" viewBox="0 0 24 24"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
+        <button id="play" class="round primary" aria-label="Play"></button>
+        <button id="next" aria-label="Next"><svg class="solid" viewBox="0 0 24 24"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
+        <button id="repeat" aria-label="Repeat one"><svg viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3m13-2v2a3 3 0 0 1-3 3H4"/></svg></button>
+    </div>
+    <div class="card" id="list"></div>
+</main>
+<script>
+    // Built-in tracks are synthesised live with Web Audio, so there are no audio files to license or download.
+    const BUILT_IN = [
+        {name: "Slow Rain", artist: "Lo-fi", bpm: 76, wave: "triangle", cutoff: 1100, chords: [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 65]], drums: "lofi", colors: ["#5f72bd", "#9b6fd0"]},
+        {name: "Night Drive", artist: "Synthwave", bpm: 104, wave: "sawtooth", cutoff: 1900, chords: [[50, 57, 62, 65], [46, 53, 58, 62], [53, 57, 60, 65], [48, 55, 60, 64]], drums: "four", colors: ["#ff2f7d", "#4a1fb8"]},
+        {name: "Deep Ocean", artist: "Ambient", bpm: 58, wave: "sine", cutoff: 900, chords: [[48, 55, 59, 64], [45, 52, 55, 60], [41, 48, 52, 57], [43, 50, 54, 59]], drums: "", colors: ["#0fa3b1", "#164b7a"]},
+        {name: "Pixel Quest", artist: "Chiptune", bpm: 132, wave: "square", cutoff: 2600, chords: [[60, 64, 67, 72], [55, 59, 62, 67], [57, 60, 64, 69], [53, 57, 60, 65]], drums: "four", colors: ["#ffb035", "#f0522b"]},
+    ].map((t) => ({...t, length: Math.round((60 / t.bpm) * 4 * 32)}));
+    const PLAY = '<svg class="solid" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>', PAUSE = '<svg class="solid" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+    const time = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+    let tracks = [...BUILT_IN], index = 0, playing = false, position = 0, startedAt = 0, step = 0;
+    let shuffle = false, repeat = false, ac, master, analyser, bus, noise;
+    const audio = new Audio();
+    const track = () => tracks[index];
+
+    function initAudio() {
+        if (ac) return;
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+        master = ac.createGain();
+        analyser = ac.createAnalyser();
+        analyser.fftSize = 128;
+        master.connect(analyser).connect(ac.destination);
+        ac.createMediaElementSource(audio).connect(master);
+        noise = ac.createBuffer(1, ac.sampleRate * 0.3, ac.sampleRate);
+        const data = noise.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    function note(midi, at, length, volume, wave = track().wave, cutoff = track().cutoff) {
+        const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+        o.type = wave;
+        o.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+        f.frequency.value = cutoff;
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.linearRampToValueAtTime(volume, at + Math.min(0.03, length / 4));
+        g.gain.exponentialRampToValueAtTime(0.0001, at + length);
+        o.connect(f).connect(g).connect(bus);
+        o.start(at);
+        o.stop(at + length + 0.02);
+    }
+    function hit(kind, at) {
+        const g = ac.createGain();
+        g.connect(bus);
+        if (kind === "kick") {
+            const o = ac.createOscillator();
+            o.frequency.setValueAtTime(130, at);
+            o.frequency.exponentialRampToValueAtTime(42, at + 0.14);
+            g.gain.setValueAtTime(0.5, at);
+            g.gain.exponentialRampToValueAtTime(0.001, at + 0.25);
+            o.connect(g);
+            o.start(at);
+            o.stop(at + 0.26);
+        } else {
+            const s = ac.createBufferSource(), f = ac.createBiquadFilter(), length = kind === "hat" ? 0.05 : 0.18;
+            s.buffer = noise;
+            f.type = "highpass";
+            f.frequency.value = kind === "hat" ? 7500 : 1600;
+            g.gain.setValueAtTime(kind === "hat" ? 0.07 : 0.2, at);
+            g.gain.exponentialRampToValueAtTime(0.001, at + length);
+            s.connect(f).connect(g);
+            s.start(at);
+            s.stop(at + length);
+        }
+    }
+    const stepLength = () => 60 / track().bpm / 4; // sixteenth notes
+    function playStep(n, at) {
+        const t = track(), bar = Math.floor(n / 16), s = n % 16, chord = t.chords[bar % 4], beat = stepLength() * 4;
+        // Deterministic "random" keeps a melody identical on every play and after seeking.
+        const random = Math.abs(Math.sin(n * 12.9898 + t.bpm) * 43758.5453) % 1;
+        if (s === 0) chord.forEach((m) => note(m, at, beat * 4, 0.05));
+        if (s === 0 || s === 8 || (t.drums === "four" && s % 4 === 2)) note(chord[0] - 12, at, beat, 0.16, "triangle", 500);
+        if (bar >= 2 && s % 2 === 0 && random > (t.drums ? 0.42 : 0.7)) note(chord[Math.floor(random * 97) % 4] + 12, at, beat * (t.drums ? 0.9 : 3), 0.07);
+        if (bar >= 4 && t.drums) {
+            if (t.drums === "four" ? s % 4 === 0 : s === 0 || s === 10) hit("kick", at);
+            if (s === 4 || s === 12) hit("snare", at);
+            if (s % 2 === 0) hit("hat", at + (t.drums === "lofi" && s % 4 ? 0.02 : 0));
+        }
+    }
+    const current = () => (track().file ? audio.currentTime : playing ? Math.max(0, position + ac.currentTime - startedAt) : position);
+    const duration = () => (track().file ? (isFinite(audio.duration) ? audio.duration : 0) : track().length);
+    function cutBus() {
+        if (!bus) return;
+        bus.gain.setTargetAtTime(0, ac.currentTime, 0.02);
+        setTimeout((b) => b.disconnect(), 200, bus);
+        bus = null;
+    }
+    async function play() {
+        initAudio();
+        const wanted = track();
+        await ac.resume();
+        if (wanted !== track()) return;
+        if (track().file) {
+            try { await audio.play(); } catch (e) { if (e.name !== "AbortError") toast("This file cannot be played"); return; }
+        } else {
+            cutBus();
+            bus = ac.createGain();
+            bus.connect(master);
+            step = Math.ceil(position / stepLength());
+            startedAt = ac.currentTime + 0.06;
+        }
+        playing = true;
+        schedule();
+        sync();
+        draw();
+    }
+    function pause() {
+        if (!track().file) { position = playing ? current() : position; cutBus(); }
+        playing = false;
+        audio.pause();
+        sync();
+    }
+    function schedule() {
+        if (!playing) return;
+        master.gain.setTargetAtTime(OS.volume(), ac.currentTime, 0.05); // follows the phone volume buttons
+        if (!track().file) {
+            // 1.6 s look-ahead survives timers being throttled to 1 Hz in background tabs.
+            while (step * stepLength() < current() + 1.6 && step * stepLength() < track().length) {
+                playStep(step, Math.max(ac.currentTime, startedAt + step * stepLength() - position));
+                step++;
+            }
+            if (current() >= track().length) ended();
+        }
+        paint();
+    }
+    function select(i, start = true) {
+        const old = track();
+        playing = false;
+        cutBus();
+        audio.pause();
+        index = (i + tracks.length) % tracks.length;
+        position = 0;
+        if (track().file) {
+            if (old !== track() || !audio.src) { URL.revokeObjectURL(audio.src); audio.src = URL.createObjectURL(track().file.blob); }
+            audio.currentTime = 0;
+        }
+        start ? play() : sync();
+    }
+    const jump = (d) => select(shuffle && tracks.length > 1 ? (index + 1 + Math.floor(Math.random() * (tracks.length - 1))) % tracks.length : index + d);
+    const ended = () => (repeat ? select(index) : jump(1));
+    audio.onended = ended;
+    // Public controls used by the control centre and the island.
+    window.player = {
+        toggle: () => (playing ? pause() : play()),
+        next: () => jump(1),
+        prev: () => (current() > 4 ? select(index, playing) : jump(-1)),
+        playIndex: (i) => select(i),
+    };
+    const cover = (t) => `linear-gradient(135deg, ${t.colors[0]}, ${t.colors[1]})`;
+    function sync() {
+        const t = track();
+        $("#cover").style.background = cover(t);
+        $("#name").textContent = t.name;
+        $("#artist").textContent = t.artist;
+        $("#play").innerHTML = playing ? PAUSE : PLAY;
+        $("#play").setAttribute("aria-label", playing ? "Pause" : "Play");
+        $$(".track").forEach((el, i) => el.classList.toggle("on", i === index));
+        paint();
+        OS.setMusic({name: t.name, cover: cover(t), playing});
+    }
+    function paint() {
+        const d = duration(), c = Math.min(current(), d);
+        $("#now").textContent = time(c);
+        $("#total").textContent = time(d);
+        if (!paint.held) $("#seek").value = d ? (c / d) * 1000 : 0;
+    }
+    function draw() {
+        if (!playing || !isAppOpen()) return;
+        const c = $("#bars"), g = c.getContext("2d"), data = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteFrequencyData(data);
+        g.clearRect(0, 0, c.width, c.height);
+        g.fillStyle = "#ffffffb0";
+        for (let i = 0; i < 24; i++) {
+            const h = 6 + (data[i * 2] / 255) * 220;
+            g.beginPath();
+            g.roundRect(18 + i * 19, 282 - h, 11, h, 5);
+            g.fill();
+        }
+        requestAnimationFrame(draw);
+    }
+    async function load() {
+        const mine = await files.list("audio").catch(() => []), now = track();
+        tracks = [...BUILT_IN, ...mine.map((file) => (now?.file?.id === file.id ? now : {file, name: file.name.replace(/\.\w+$/, ""), artist: "My music", colors: ["#7a8896", "#38434f"]}))];
+        index = tracks.indexOf(now);
+        if (index < 0) { index = 0; select(0, false); } // the current file was deleted in Files
+        $("#list").innerHTML = "";
+        tracks.forEach((t, i) => {
+            const b = document.createElement("button");
+            b.className = "row track";
+            b.innerHTML = `<i style="background:${cover(t)}"></i><span class="grow"><b class="cut" style="display:block">${esc(t.name)}</b><span class="muted small">${esc(t.artist)}</span></span><span class="muted small">${t.length ? time(t.length) : ""}</span>`;
+            b.onclick = () => (i === index && playing ? pause() : i === index ? play() : select(i));
+            $("#list").append(b);
+        });
+        $$(".track")[index]?.classList.add("on");
+    }
+    $("#play").onclick = () => window.player.toggle();
+    $("#next").onclick = () => window.player.next();
+    $("#prev").onclick = () => window.player.prev();
+    $("#shuffle").onclick = (e) => e.currentTarget.classList.toggle("on", (shuffle = !shuffle));
+    $("#repeat").onclick = (e) => e.currentTarget.classList.toggle("on", (repeat = !repeat));
+    $("#seek").oninput = () => (paint.held = true);
+    $("#seek").onchange = (e) => {
+        paint.held = false;
+        const to = (e.target.value / 1000) * duration();
+        if (track().file) audio.currentTime = to;
+        else { const resume = playing; pause(); position = to; if (resume) play(); }
+        paint();
+    };
+    $("#import").onclick = () => $("#input").click();
+    $("#input").onchange = async (e) => { await files.importFrom(e.target); load(); };
+    setInterval(schedule, 200);
+    load();
+    sync();
+    onLifecycle(() => { load(); draw(); });
+</script>
+</body>
+</html>

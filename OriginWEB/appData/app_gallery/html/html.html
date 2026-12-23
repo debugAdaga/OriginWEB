@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="/OriginWEB/shared/app.css" />
+<script src="/OriginWEB/shared/app.js"></script>
+<title>Gallery</title>
+<style>
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .grid button { aspect-ratio: 1; border-radius: 12px; background: var(--soft) center / cover; }
+    #viewer { position: fixed; inset: 0; background: #000; color: #fff; display: flex; flex-direction: column; padding: 44px 0 32px; z-index: 5; }
+    #viewer img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+    #viewer .row { justify-content: space-between; padding: 8px 12px; gap: 6px; }
+    #viewer .pill { background: #2a2a2a; padding: 8px 10px; font-size: 11px; }
+</style>
+</head>
+<body>
+<header><h1>Gallery</h1><button class="round" id="import" aria-label="Import photos"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></header>
+<input type="file" id="input" accept="image/*" multiple hidden />
+<main><h2>My photos</h2><div id="photos" class="grid"></div><h2>Wallpapers</h2><div id="walls" class="grid"></div></main>
+<div id="viewer" hidden>
+    <div class="row"><button class="round" style="background:#2a2a2a" id="close" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><span id="name" class="grow cut small"></span><button class="pill" id="delete">Delete</button></div>
+    <img id="image" alt="" />
+    <div class="row"><button class="pill" data-target="Home">Set home</button><button class="pill" data-target="Lock">Set lock</button><button class="pill" id="save">Download</button></div>
+</div>
+<script>
+    const WALLS = [...[1, 2, 3, 4, 5, 6, 7].map((n) => `wallpaper_${n}.png`), ...Array.from({length: 14}, (_, i) => `coloros15/wallpaper_${i + 1}.jpg`)].map((f) => "/OriginWEB/originData/wallpaper/" + f);
+    let urls = [], shown = null;
+    function tile(url, label, action) {
+        const b = document.createElement("button");
+        b.style.backgroundImage = `url("${url}")`;
+        b.setAttribute("aria-label", label);
+        b.onclick = action;
+        return b;
+    }
+    async function render() {
+        const photos = await files.list("photo").catch(() => []);
+        urls.forEach(URL.revokeObjectURL);
+        urls = [];
+        $("#photos").innerHTML = photos.length ? "" : '<div class="muted" style="grid-column:1/4;text-align:center;padding:18px">Take a photo with Camera or import one with +</div>';
+        for (const p of photos) {
+            const url = URL.createObjectURL(p.blob);
+            urls.push(url);
+            $("#photos").append(tile(url, p.name, () => show(url, p.name, p)));
+        }
+    }
+    function show(url, name, file) {
+        shown = {url, name, file};
+        $("#image").src = url;
+        $("#name").textContent = name;
+        $("#delete").hidden = !file;
+        $("#viewer").hidden = false;
+    }
+    // Photos are resized and embedded so that the wallpaper survives a reload.
+    async function wallpaperUrl() {
+        if (!shown.file) return `url("${shown.url}")`;
+        const img = await createImageBitmap(shown.file.blob), k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+        c.width = img.width * k;
+        c.height = img.height * k;
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        return `url("${c.toDataURL("image/jpeg", 0.82)}")`;
+    }
+    $$("[data-target]").forEach((b) => (b.onclick = async () => {
+        const key = "wallpaper" + b.dataset.target;
+        try {
+            const value = await wallpaperUrl();
+            localStorage.setItem(key, value);
+            host.document.documentElement.style.setProperty("--bg-" + key, value);
+            if (b.dataset.target === "Lock") {
+                host.document.getElementById("imageForWallpaperLock").classList.remove("video");
+                host.removeVideoCanvas("wallpaperLock");
+            }
+            toast("Wallpaper updated");
+        } catch { toast("This image could not be used"); }
+    }));
+    $("#close").onclick = () => ($("#viewer").hidden = true);
+    $("#delete").onclick = () => host.showPopup2_alert("Delete this photo?", "Delete", "Cancel", async () => { await files.remove(shown.file.id); $("#viewer").hidden = true; render(); }, () => {});
+    $("#save").onclick = async () => files.download(shown.file ?? {blob: await (await fetch(shown.url)).blob(), name: shown.name});
+    $("#import").onclick = () => $("#input").click();
+    $("#input").onchange = async (e) => { await files.importFrom(e.target); render(); };
+    WALLS.forEach((url, i) => $("#walls").append(tile(url, `Wallpaper ${i + 1}`, () => show(url, `wallpaper_${i + 1}.${url.split(".").pop()}`))));
+    onLifecycle(render, () => ($("#viewer").hidden = true));
+</script>
+</body>
+</html>

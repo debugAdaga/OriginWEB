@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="/OriginWEB/shared/app.css" />
+<script src="/OriginWEB/shared/app.js"></script>
+<title>Games</title>
+<style>
+    .game { width: 100%; text-align: left; color: #fff; border-radius: 22px; padding: 16px; margin-bottom: 9px; }
+    .game b { font-size: 19px; }
+    #play { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 34px; touch-action: none; position: relative; }
+    canvas { border-radius: 16px; background: var(--card); max-width: 100%; }
+    #g2048 { display: grid; grid-template: repeat(4, 56px) / repeat(4, 56px); gap: 6px; padding: 7px; border-radius: 18px; background: var(--soft); }
+    #g2048 div { border-radius: 12px; background: var(--soft); display: grid; place-items: center; font-weight: 800; font-size: 20px; }
+    #g2048 .new { animation: pop 0.18s; }
+    @keyframes pop { from { scale: 0.4; } }
+    #over { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; text-align: center; background: color-mix(in srgb, var(--page) 80%, transparent); font-size: 20px; font-weight: 700; }
+    #pad { display: flex; gap: 8px; margin-top: 12px; }
+    #pad button { width: 50px; height: 40px; border-radius: 14px; background: var(--card); font-size: 17px; }
+</style>
+</head>
+<body>
+<header id="top"><button class="round" id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><h1 id="title">Games</h1><span id="score" class="muted" style="text-align:right"></span></header>
+<main id="menu"></main>
+<div id="play" hidden><div id="board"></div><div id="pad"></div><div id="over" hidden></div></div>
+<script>
+    const GAMES = {
+        "2048": {about: "Swipe to merge the tiles", color: "linear-gradient(135deg,#f7b733,#fc4a1a)", start: start2048},
+        Snake: {about: "Eat, grow, don't crash", color: "linear-gradient(135deg,#11998e,#38c96e)", start: startSnake},
+        Tetris: {about: "Stack and clear the lines", color: "linear-gradient(135deg,#4e54c8,#a072e8)", start: startTetris},
+    };
+    let game = null, name = "", score = 0, loop = 0;
+    const best = (n) => store.get("games_best", {})[n] || 0;
+    function setScore(n) {
+        score = n;
+        if (n > best(name)) store.set("games_best", {...store.get("games_best", {}), [name]: n});
+        $("#score").innerHTML = `${n}<div class="small">best ${best(name)}</div>`;
+    }
+    function menu() {
+        clearInterval(loop);
+        game = null;
+        $("#title").textContent = "Games";
+        $("#score").textContent = "";
+        $("#back").hidden = $("#play").hidden = true;
+        $("#menu").hidden = false;
+        $("#menu").innerHTML = "";
+        for (const [n, g] of Object.entries(GAMES)) {
+            const b = document.createElement("button");
+            b.className = "game";
+            b.style.background = g.color;
+            b.innerHTML = `<b>${n}</b><br>${g.about}<br><span class="small">Best: ${best(n)}</span>`;
+            b.onclick = () => run(n);
+            $("#menu").append(b);
+        }
+        $("#menu").insertAdjacentHTML("beforeend", '<p class="muted small" style="text-align:center">Swipe or use the arrow keys</p>');
+    }
+    function run(n) {
+        clearInterval(loop);
+        name = n;
+        $("#title").textContent = n;
+        $("#menu").hidden = true;
+        $("#back").hidden = $("#play").hidden = false;
+        $("#over").hidden = true;
+        $("#board").innerHTML = $("#pad").innerHTML = "";
+        setScore(0);
+        game = GAMES[n].start();
+        for (const [label, key, title] of game.pad ?? []) {
+            const b = document.createElement("button");
+            b.textContent = label;
+            b.setAttribute("aria-label", title);
+            b.onclick = () => game?.key(key);
+            $("#pad").append(b);
+        }
+    }
+    function over(text = "Game over") {
+        clearInterval(loop);
+        game = null;
+        $("#over").innerHTML = `${text}<button class="pill primary small">Play again</button>`;
+        $("#over button").onclick = () => run(name);
+        $("#over").hidden = false;
+    }
+    function canvas(w, h) {
+        const c = document.createElement("canvas");
+        c.width = w * 2;
+        c.height = h * 2;
+        c.style.width = w + "px";
+        $("#board").append(c);
+        const g = c.getContext("2d");
+        g.scale(2, 2);
+        return g;
+    }
+    const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n);
+
+    // ---- 2048 ----
+    function start2048() {
+        const COLORS = ["", "#eee4da", "#ede0c8", "#f2b179", "#f59563", "#f67c5f", "#f65e3b", "#edcf72", "#edcc61", "#edc850", "#edc53f", "#edc22e"];
+        const cells = Array(16).fill(0), el = document.createElement("div");
+        el.id = "g2048";
+        $("#board").append(el);
+        const add = () => {
+            const free = cells.flatMap((v, i) => (v ? [] : i)), i = free[Math.floor(Math.random() * free.length)];
+            cells[i] = Math.random() < 0.9 ? 1 : 2;
+            return i;
+        };
+        const paint = (fresh) => (el.innerHTML = cells.map((v, i) => `<div class="${i === fresh ? "new" : ""}" style="${v ? `background:${COLORS[Math.min(v, 11)]};color:${v < 3 ? "#776e65" : "#fff"};font-size:${v > 9 ? 16 : 20}px` : ""}">${v ? 2 ** v : ""}</div>`).join(""));
+        const line = (dir, n) => [0, 1, 2, 3].map((k) => ({ArrowLeft: n * 4 + k, ArrowRight: n * 4 + 3 - k, ArrowUp: k * 4 + n, ArrowDown: (3 - k) * 4 + n}[dir]));
+        add();
+        paint(add());
+        return {key(dir) {
+            if (!dir.startsWith("Arrow")) return;
+            let moved = false, gained = 0;
+            for (let n = 0; n < 4; n++) {
+                const at = line(dir, n), row = at.map((i) => cells[i]).filter(Boolean);
+                for (let i = 0; i < row.length - 1; i++) if (row[i] === row[i + 1]) { row[i]++; gained += 2 ** row[i]; row.splice(i + 1, 1); }
+                at.forEach((i, k) => { if (cells[i] !== (row[k] || 0)) moved = true; cells[i] = row[k] || 0; });
+            }
+            if (!moved) return;
+            setScore(score + gained);
+            paint(add());
+            const stuck = cells.every((v, i) => v && v !== (i % 4 < 3 ? cells[i + 1] : 0) && v !== cells[i + 4]);
+            if (stuck) over();
+        }};
+    }
+
+    // ---- Snake ----
+    function startSnake() {
+        const N = 16, S = 15, g = canvas(N * S, N * S), DIRS = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
+        let snake = [[5, 8], [4, 8], [3, 8]], dir = [1, 0], queue = [], food;
+        const on = (x, y) => snake.some((p) => p[0] === x && p[1] === y);
+        const drop = () => { do food = [Math.floor(Math.random() * N), Math.floor(Math.random() * N)]; while (on(...food)); };
+        const box = (x, y, color, r = 5) => { g.fillStyle = color; g.beginPath(); g.roundRect(x * S + 1, y * S + 1, S - 2, S - 2, r); g.fill(); };
+        function paint() { g.clearRect(0, 0, N * S, N * S); box(...food, "#ff4d5e", 7); snake.forEach((p, i) => box(...p, i ? "#38c96e" : "#11998e")); }
+        function tick() {
+            if (queue.length) dir = queue.shift();
+            const head = [snake[0][0] + dir[0], snake[0][1] + dir[1]], ate = head[0] === food[0] && head[1] === food[1];
+            if (!ate) snake.pop();
+            if (Math.min(...head) < 0 || Math.max(...head) >= N || on(...head)) return over();
+            snake.unshift(head);
+            if (ate) {
+                setScore(score + 1);
+                if (snake.length === N * N) return over("You win!");
+                drop();
+                clearInterval(loop);
+                loop = setInterval(tick, Math.max(75, 160 - score * 4));
+            }
+            paint();
+        }
+        drop();
+        paint();
+        const resume = () => { clearInterval(loop); loop = setInterval(tick, Math.max(75, 160 - score * 4)); };
+        resume();
+        return {resume, key(k) {
+            const d = DIRS[k], last = queue.at(-1) ?? dir;
+            if (d && queue.length < 2 && d[0] !== -last[0] && d[1] !== -last[1]) queue.push(d);
+        }};
+    }
+
+    // ---- Tetris ----
+    function startTetris() {
+        const W = 10, H = 20, S = 17, g = canvas(W * S, H * S), COLORS = ["", "#3cc7e8", "#4e6cf0", "#f59b32", "#f2cf3b", "#46c768", "#a65de0", "#ee4b5a"];
+        const SHAPES = [[[0, 0, 0, 0], [1, 1, 1, 1], [0, 0, 0, 0], [0, 0, 0, 0]], [[2, 0, 0], [2, 2, 2], [0, 0, 0]], [[0, 0, 3], [3, 3, 3], [0, 0, 0]], [[4, 4], [4, 4]], [[0, 5, 5], [5, 5, 0], [0, 0, 0]], [[0, 6, 0], [6, 6, 6], [0, 0, 0]], [[7, 7, 0], [0, 7, 7], [0, 0, 0]]];
+        const grid = Array.from({length: H}, () => Array(W).fill(0));
+        let bag = [], piece, x, y, lines = 0;
+        const hits = (p, px, py) => p.some((r, j) => r.some((v, i) => v && (px + i < 0 || px + i >= W || py + j >= H || grid[py + j]?.[px + i])));
+        const speed = () => Math.max(90, 600 - Math.floor(lines / 10) * 60);
+        const resume = () => { clearInterval(loop); loop = setInterval(down, speed()); };
+        function spawn() {
+            if (!bag.length) bag = SHAPES.map((s) => [s, Math.random()]).sort((a, b) => a[1] - b[1]).map((s) => s[0]);
+            piece = bag.pop();
+            x = Math.floor((W - piece.length) / 2);
+            y = 0;
+            if (hits(piece, x, y)) { paint(); over(); return false; }
+            return true;
+        }
+        function paint() {
+            g.clearRect(0, 0, W * S, H * S);
+            const box = (i, j, v, alpha = 1) => { g.globalAlpha = alpha; g.fillStyle = COLORS[v]; g.beginPath(); g.roundRect(i * S + 1, j * S + 1, S - 2, S - 2, 4); g.fill(); };
+            let ghost = y;
+            while (!hits(piece, x, ghost + 1)) ghost++;
+            grid.forEach((r, j) => r.forEach((v, i) => v && box(i, j, v)));
+            piece.forEach((r, j) => r.forEach((v, i) => { if (v) { box(x + i, ghost + j, v, 0.25); box(x + i, y + j, v); } }));
+            g.globalAlpha = 1;
+        }
+        function down() {
+            if (!hits(piece, x, y + 1)) { y++; return paint(); }
+            piece.forEach((r, j) => r.forEach((v, i) => { if (v) grid[y + j][x + i] = v; }));
+            let cleared = 0;
+            for (let j = H - 1; j >= 0; j--) if (grid[j].every(Boolean)) { grid.splice(j, 1); grid.unshift(Array(W).fill(0)); cleared++; j++; }
+            if (cleared) { lines += cleared; setScore(score + [0, 100, 300, 500, 800][cleared]); }
+            if (spawn()) { resume(); paint(); }
+        }
+        spawn();
+        paint();
+        resume();
+        return {
+            resume,
+            pad: [["◀", "ArrowLeft", "Left"], ["⟳", "ArrowUp", "Rotate"], ["▶", "ArrowRight", "Right"], ["⤓", " ", "Drop"]],
+            tap: "ArrowUp",
+            key(k) {
+                if (k === "ArrowLeft" && !hits(piece, x - 1, y)) x--;
+                if (k === "ArrowRight" && !hits(piece, x + 1, y)) x++;
+                if (k === "ArrowUp") {
+                    const turned = piece[0].map((_, i) => piece.map((r) => r[i]).reverse());
+                    const kick = [0, -1, 1, -2, 2].find((d) => !hits(turned, x + d, y));
+                    if (kick !== undefined) { piece = turned; x += kick; }
+                }
+                if (k === "ArrowDown") return down();
+                if (k === " ") { while (!hits(piece, x, y + 1)) y++; return down(); }
+                paint();
+            },
+        };
+    }
+
+    window.addEventListener("keydown", (e) => {
+        if (!game || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(e.key)) return;
+        e.preventDefault();
+        game.key(e.key);
+    });
+    let from = null;
+    $("#play").onpointerdown = (e) => (from = e.target.closest("button") ? null : [e.clientX, e.clientY]);
+    $("#play").onpointerup = (e) => {
+        if (!from || !game) return;
+        const dx = e.clientX - from[0], dy = e.clientY - from[1];
+        from = null;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return game.tap && game.key(game.tap);
+        const key = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "ArrowRight" : "ArrowLeft") : dy > 0 ? "ArrowDown" : "ArrowUp";
+        game.key(name === "Tetris" && key === "ArrowDown" ? " " : key);
+    };
+    $("#back").onclick = menu;
+    menu();
+    onLifecycle(() => { window.focus(); game?.resume?.(); }, () => clearInterval(loop)); // pause while closed
+</script>
+</body>
+</html>

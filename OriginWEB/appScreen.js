@@ -1181,6 +1181,30 @@ function saveAppLayout() {
 
 // nếu
 
+// Apps added in an update are missing from the saved layout: move them to free cells
+// so they never cover icons the user has already arranged.
+async function placeNewIcons(layout) {
+    const known = new Set(Object.values(layout).flatMap((icons) => Object.keys(icons)));
+    for (const icon of document.querySelectorAll(".appScreen .iconApp")) {
+        if (known.has(icon.dataset.app)) continue;
+        const [rowSpan, colSpan] = (icon.dataset.size || "1x1").split("x").map(Number);
+        const findCell = (screen) => {
+            for (let r = 1; r <= ROWS - rowSpan + 1; r++)
+                for (let c = 1; c <= COLS - colSpan + 1; c++)
+                    if (isAreaFree(screen, r, c, rowSpan, colSpan, icon)) return [r, c];
+        };
+        let screen, cell;
+        for (screen of document.querySelectorAll(".appScreen")) if ((cell = findCell(screen))) break;
+        if (!cell) {
+            screen = await createAppScreen();
+            cell = [1, 1];
+        }
+        const [r, c] = cell;
+        icon.style.gridArea = `${r} / ${c} / ${r + rowSpan} / ${c + colSpan}`;
+        screen.appendChild(icon);
+    }
+}
+
 async function loadAppOnlyLayout() {
     const data = localStorage.getItem(`appLayout-${deviceType}`);
     if (!data) return;
@@ -1189,7 +1213,7 @@ async function loadAppOnlyLayout() {
     const {layout = {}, screenCounter: savedCounter = 2} = state;
     screenCounter = savedCounter;
 
-    Object.entries(layout).forEach(async ([screenId, screenIcons]) => {
+    for (const [screenId, screenIcons] of Object.entries(layout)) {
         let container = document.getElementById(screenId);
         if (!container && screenId && screenId.startsWith("appScreen")) {
             await createAppScreen(screenId);
@@ -1221,7 +1245,7 @@ async function loadAppOnlyLayout() {
                 }`;
             }
         });
-    });
+    }
 }
 
 async function loadAppLayout() {
@@ -1254,7 +1278,7 @@ async function loadAppLayout() {
 
     // Restore vị trí
 
-    Object.entries(layout).forEach(async ([screenId, screenIcons]) => {
+    for (const [screenId, screenIcons] of Object.entries(layout)) {
         let container = document.getElementById(screenId);
         if (!container && screenId && screenId.startsWith("appScreen")) {
             await createAppScreen(screenId);
@@ -1281,13 +1305,15 @@ async function loadAppLayout() {
                 }`;
             }
         });
-    });
+    }
 
     // Xóa app bị gỡ
     removedApps.forEach((appId) => {
         document.querySelector(`[data-app="${appId}"]`)?.remove();
         document.getElementById(appId)?.remove();
     });
+
+    await placeNewIcons(layout);
 
     invalidateScreenCache();
     isLoadingLayout = false;

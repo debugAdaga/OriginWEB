@@ -138,7 +138,7 @@ frame.classList.add(`${deviceType}Mode`);
             }
         } else
             addNotification(
-                "/OriginWEB/originData/iconPacks/origin_icon/system_settings.png",
+                "/OriginWEB/originData/iconPacks/exquisite_icons/com.android.settings.png",
                 "OriginWEB",
                 `Welcome to OriginWEB V${vst}`,
                 "app_settings"
@@ -182,8 +182,7 @@ frame.classList.add(`${deviceType}Mode`);
     });
 }
 
-// load clock app
-await loadHTMLInto("#app_clock .appDisplay", "/OriginWEB/appData/app_clock/html/html.html");
+// load calculator app (the other apps are loaded on first use, see system/system.js)
 await loadHTMLInto("#app_calculator .appDisplay", "/OriginWEB/appData/app_calculator/html/html.html");
 
 await loadAppLayout();
@@ -663,26 +662,8 @@ await updateAppPositions(async () => {
         }).onfinish = async () => {
             loadingScreen.remove();
 
-            const isFirstTimeOpen = localStorage.getItem("version") == null;
-
-            if (isFirstTimeOpen) {
-                const setUpScreen = document.querySelector(".setUpScreen");
-                setUpScreen.style.display = "flex";
-
-                const goToOriginWEBBtn = document.getElementById("goToOriginWEBBtn");
-                goToOriginWEBBtn.addEventListener("click", () => {
-                    setUpScreen.animate([{opacity: 1}, {opacity: 0}], {
-                        duration: 800,
-                        easing: "ease",
-                        fill: "forwards",
-                    }).onfinish = () => {
-                        setUpScreen.remove();
-                        unlockAnimWA();
-                    };
-                });
-            } else {
-                unlockAnimWA();
-            }
+            if (Setup.needed()) await Setup.open(); // welcome screen, see system/setup.js
+            unlockAnimWA();
         };
     }, 1500);
 });
