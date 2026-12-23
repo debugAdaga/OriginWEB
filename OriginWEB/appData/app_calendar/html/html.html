@@ -75,6 +75,7 @@
         $("#form").hidden = true;
         render();
     };
+    onBack(() => !$("#form").hidden && ($("#form").hidden = true));
     onLifecycle(render);
 </script>
 </body>

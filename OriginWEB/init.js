@@ -290,7 +290,7 @@ scrollAppScreen.scrollBy({left: -10, behavior: "smooth"});
                             const name = (entry.name || "").trim();
                             const size = (entry.size || "1x1").trim();
                             const key = name ? `${name}|${size}` : "";
-                            const src = key ? defaultMap.get(key) || storeMap.get(key) : null;
+                            const src = key ? defaultMap.get(key) || storeMap.get(key) || ControlGlass.make(name, size) : null;
                             if (!src) return;
                             const node = src.cloneNode(true);
                             if (name) node.setAttribute("name", name);

@@ -27,37 +27,48 @@
     display: none;
 }
 
-/* ===== icon styles ===== */
-.phone[data-icons="dark"] .iconApp:not(.hidden),
-.czIcon.dark {
-    background-color: #6d6d74 !important; /* the launcher sets an inline colour */
-    background-blend-mode: multiply;
+/* ===== icon styles: the pictures are repainted in icons.js ===== */
+.iconApp[data-painted]:not(.hidden) {
+    background-image: var(--icon-image) !important;
 }
-.phone[data-icons="tinted"] .iconApp:not(.hidden),
-.czIcon.tinted {
-    background-color: var(--bg-colorDark5System) !important;
-    background-blend-mode: luminosity;
+.iconApp[data-look="clear"]:not(.hidden, .folder) {
+    background-color: transparent !important; /* the launcher sets an inline colour */
+    backdrop-filter: blur(5px) saturate(1.5);
+    -webkit-backdrop-filter: blur(5px) saturate(1.5);
+    box-shadow: inset 1px 1px 1px -0.5px rgba(255, 255, 255, 0.75), inset -1px -1px 1px -0.5px rgba(255, 255, 255, 0.4);
 }
-.phone[data-icons="clear"] .iconApp:not(.hidden),
-.czIcon.clear {
-    filter: grayscale(1) brightness(1.1);
-    opacity: 0.72;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
-}
-.phone[data-icons="dark"] .iconApp > .liveWidget {
-    background: linear-gradient(#2a2a2e, #161618);
+.iconApp[data-look] > .liveWidget {
     color: #fff;
 }
-.phone[data-icons="tinted"] .iconApp > .liveWidget {
-    background: linear-gradient(var(--bg-colorDark4System), var(--bg-colorDark6System));
+.iconApp[data-look]:not([data-look="default"]) > .liveWidget.calendar em {
+    color: inherit;
+}
+.iconApp[data-look="default"] > .liveWidget.calendar {
+    color: #222;
+}
+.darkMode .iconApp[data-look="default"] > .liveWidget.calendar {
     color: #fff;
 }
-.phone:is([data-icons="tinted"], [data-icons="clear"]) .liveWidget.calendar em {
-    color: #fff;
+.iconApp[data-look="dark"] > .liveWidget {
+    background: linear-gradient(#323236, #121214);
 }
-.phone[data-icons="clear"] .iconApp > .liveWidget {
-    background: linear-gradient(#a4a4aa, #77777d); /* opaque: the icon picture lies underneath */
-    color: #fff;
+.iconApp[data-look="tinted"] > .liveWidget {
+    background: linear-gradient(#323236, #121214);
+    color: color-mix(in srgb, var(--tint), #fff 25%);
+}
+.iconApp[data-look="color"] > .liveWidget {
+    background: linear-gradient(color-mix(in srgb, var(--tint), #fff 16%), color-mix(in srgb, var(--tint), #000 20%));
+}
+.iconApp[data-look="pastel"] > .liveWidget {
+    background: linear-gradient(color-mix(in srgb, var(--tint), #fff 84%), color-mix(in srgb, var(--tint), #fff 66%));
+    color: color-mix(in srgb, var(--tint), #000 55%);
+}
+.iconApp[data-look="clear"][data-size="2x2"]:has(> .liveWidget) {
+    background-image: none !important;
+}
+.iconApp[data-look="clear"] > .liveWidget {
+    background: rgba(255, 255, 255, 0.2);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 
 /* ===== controls ===== */

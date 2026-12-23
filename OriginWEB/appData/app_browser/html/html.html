@@ -48,6 +48,7 @@
         section("#marks", "Bookmarks", marks, "browser_bookmarks");
         section("#recent", "Recent", recent, "browser_history");
     }
+    onBack(() => current && (home(), true));
     function section(target, title, urls, key) {
         if (!urls.length) return;
         $(target).innerHTML = `<div class="row"><h2 class="grow">${title}</h2><button class="muted small" style="padding-right:8px">Clear</button></div><div class="card"></div>`;

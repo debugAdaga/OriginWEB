@@ -80,6 +80,7 @@
     $("#import").onclick = () => $("#input").click();
     $("#input").onchange = async (e) => { await files.importFrom(e.target); render(); };
     WALLS.forEach((url, i) => $("#walls").append(tile(url, `Wallpaper ${i + 1}`, () => show(url, `wallpaper_${i + 1}.${url.split(".").pop()}`))));
+    onBack(() => !$("#viewer").hidden && ($("#viewer").hidden = true));
     onLifecycle(render, () => ($("#viewer").hidden = true));
 </script>
 </body>

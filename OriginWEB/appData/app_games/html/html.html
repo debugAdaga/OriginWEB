@@ -229,6 +229,7 @@
     };
     $("#back").onclick = menu;
     menu();
+    onBack(() => !$("#back").hidden && (menu(), true));
     onLifecycle(() => { window.focus(); game?.resume?.(); }, () => clearInterval(loop)); // pause while closed
 </script>
 </body>

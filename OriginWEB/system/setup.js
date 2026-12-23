@@ -12,19 +12,18 @@ const Setup = (window.Setup = (() => {
     ];
     const STEPS = [
         ["Choose your look", "Light, dark, or let it follow your device.", () => [controls.mode()]],
+        ["Pick a wallpaper", "Accent colour and icons are repainted to match it.", () => [homePreview(), controls.gallery()]],
         ["Liquid Glass", "From crystal clear to fully tinted. Drag to see it change.", () => [controls.glass()]],
-        ["Make it yours", "Pick a theme, then fine-tune the accent colour.", () => [controls.themes(), controls.accent()]],
-        ["Icons", "Choose a style and a shape for your Home Screen.", () => [homePreview(), controls.icons(), controls.shape()]],
+        ["Icons", "Choose a style, a colour and a shape.", () => [homePreview(), controls.icons(), controls.tint(), controls.shape()]],
         ["What’s your name?", "We’ll greet you on the lock screen. You can leave it empty.", () => [greetPreview(), controls.name()]],
     ];
 
     function homePreview() {
-        const files = ["com.vivo.weather", "com.android.notes", "com.vivo.game", "com.bbk.calendar"];
-        const el = h("div", "homeStage");
+        const files = ["com.vivo.weather", "com.android.notes", "com.android.camera", "com.android.bbkmusic", "com.vivo.browser", "com.android.filemanager", "com.vivo.gallery", "com.android.settings"];
+        const el = h("div", "homeStage", files.map((f) => `<i class="czIcon" data-file="${f}"></i>`).join(""));
         return live(el, () => {
-            el.innerHTML = files
-                .map((f) => `<i class="czIcon ${get().icons}" style="background-image:url('/OriginWEB/originData/iconPacks/exquisite_icons/${f}.png')"></i>`)
-                .join("");
+            el.dataset.look = get().icons;
+            Icons.fill(el);
         });
     }
     function greetPreview() {
@@ -45,7 +44,7 @@ const Setup = (window.Setup = (() => {
             const el = h(
                 "div",
                 "",
-                `<div class="setupBg"><i></i><i></i><i></i></div>
+                `<div class="setupPaper"></div><div class="setupBg"><i></i><i></i><i></i></div>
                  <div class="setupTop"><button type="button" class="back liquid" aria-label="Back">‹</button><div class="dots" aria-hidden="true">${"<i></i>".repeat(STEPS.length)}</div><button type="button" class="skip">Set up later</button></div>
                  <div class="setupPage"></div>
                  <button type="button" class="next liquid"></button>`
