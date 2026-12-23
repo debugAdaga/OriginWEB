@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="/OriginWEB/shared/app.css" />
+<script src="/OriginWEB/shared/app.js"></script>
+<title>Calendar</title>
+<style>
+    .grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; row-gap: 3px; }
+    .grid span { font-size: 10px; color: var(--muted); padding-bottom: 4px; }
+    .grid button { aspect-ratio: 1; border-radius: 50%; position: relative; }
+    .grid .out { opacity: 0.3; }
+    .grid .today { color: var(--accent); font-weight: 800; }
+    .grid .on { background: var(--accent); color: #fff; }
+    .grid .has::after { content: ""; position: absolute; bottom: 3px; left: calc(50% - 2px); width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+    .event { border-left: 4px solid var(--accent); }
+    form .field { margin-bottom: 7px; }
+</style>
+</head>
+<body>
+<header>
+    <h1 id="title"></h1>
+    <button class="round" id="prev" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+    <button class="round" id="next" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+</header>
+<main>
+    <div class="card grid" id="grid"></div>
+    <div class="row"><h2 class="grow" id="day"></h2><button class="pill small" id="today">Today</button><button class="round primary" id="add" aria-label="Add event"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+    <form class="card" id="form" style="margin-top:8px" hidden>
+        <input class="field" id="name" placeholder="Event" maxlength="80" required aria-label="Event name" />
+        <div class="row"><input class="field" type="time" id="time" aria-label="Time" style="margin:0" /><button class="pill primary">Save</button></div>
+    </form>
+    <div id="list" style="margin-top:8px"></div>
+</main>
+<script>
+    const key = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    let picked = new Date(), month = new Date(picked.getFullYear(), picked.getMonth(), 1);
+    const events = () => store.get("calendar_events", []);
+    function render() {
+        const all = events(), busy = new Set(all.map((e) => e.date)), now = key(new Date());
+        $("#title").textContent = month.toLocaleDateString("en-US", {month: "short", year: "numeric"});
+        $("#grid").innerHTML = ["M", "T", "W", "T", "F", "S", "S"].map((d) => `<span>${d}</span>`).join("");
+        const first = new Date(month);
+        first.setDate(1 - ((month.getDay() + 6) % 7));
+        for (let i = 0; i < 42; i++) {
+            const d = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i), k = key(d), b = document.createElement("button");
+            b.textContent = d.getDate();
+            b.className = [d.getMonth() !== month.getMonth() && "out", k === now && "today", k === key(picked) && "on", busy.has(k) && "has"].filter(Boolean).join(" ");
+            b.onclick = () => { picked = d; month = new Date(d.getFullYear(), d.getMonth(), 1); render(); };
+            $("#grid").append(b);
+        }
+        $("#day").textContent = picked.toLocaleDateString("en-US", {weekday: "long", month: "long", day: "numeric"});
+        const list = all.filter((e) => e.date === key(picked)).sort((a, b) => a.time.localeCompare(b.time));
+        $("#list").innerHTML = list.length ? "" : '<div class="muted" style="text-align:center;padding:14px">No events</div>';
+        for (const e of list) {
+            const el = document.createElement("div");
+            el.className = "card row event";
+            el.innerHTML = `<div class="grow"><b>${esc(e.name)}</b><div class="muted small">${e.time || "All day"}</div></div><button class="muted" aria-label="Delete event"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
+            $("button", el).onclick = () => { store.set("calendar_events", events().filter((x) => x.id !== e.id)); render(); };
+            $("#list").append(el);
+        }
+    }
+    const shift = (n) => { month = new Date(month.getFullYear(), month.getMonth() + n, 1); render(); };
+    $("#prev").onclick = () => shift(-1);
+    $("#next").onclick = () => shift(1);
+    $("#today").onclick = () => { picked = new Date(); month = new Date(picked.getFullYear(), picked.getMonth(), 1); render(); };
+    $("#add").onclick = () => { $("#form").hidden = !$("#form").hidden; if (!$("#form").hidden) $("#name").focus(); };
+    $("#form").onsubmit = (e) => {
+        e.preventDefault();
+        const name = $("#name").value.trim();
+        if (!name) return;
+        store.set("calendar_events", [...events(), {id: Date.now(), date: key(picked), name, time: $("#time").value}]);
+        $("#form").reset();
+        $("#form").hidden = true;
+        render();
+    };
+    onLifecycle(render);
+</script>
+</body>
+</html>

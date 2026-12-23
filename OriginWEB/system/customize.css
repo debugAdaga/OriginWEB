@@ -1,0 +1,731 @@
+/* ===== effects on the system ===== */
+#wallpaperFx {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+}
+#favApp.liquid:not(.hiddenBackground) {
+    background: rgba(255, 255, 255, calc(var(--bg-liquidOpacity, 0%) + 12%)) !important;
+    backdrop-filter: blur(calc(10px + var(--glass, 0) * 20px)) brightness(calc(1 - var(--glass, 0) * 0.35)) !important;
+    -webkit-backdrop-filter: blur(calc(10px + var(--glass, 0) * 20px)) brightness(calc(1 - var(--glass, 0) * 0.35)) !important;
+}
+.phone.customFont *:not(.lockClock, .fontCircle) {
+    font-family: var(--sys-font) !important;
+}
+.greetText {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 50%;
+    translate: -50%;
+    white-space: nowrap;
+    font: 500 14px/1.3 "Noto Sans", system-ui, sans-serif;
+    color: #fff;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+}
+.greetText:empty {
+    display: none;
+}
+
+/* ===== icon styles ===== */
+.phone[data-icons="dark"] .iconApp:not(.hidden),
+.czIcon.dark {
+    background-color: #6d6d74 !important; /* the launcher sets an inline colour */
+    background-blend-mode: multiply;
+}
+.phone[data-icons="tinted"] .iconApp:not(.hidden),
+.czIcon.tinted {
+    background-color: var(--bg-colorDark5System) !important;
+    background-blend-mode: luminosity;
+}
+.phone[data-icons="clear"] .iconApp:not(.hidden),
+.czIcon.clear {
+    filter: grayscale(1) brightness(1.1);
+    opacity: 0.72;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+.phone[data-icons="dark"] .iconApp > .liveWidget {
+    background: linear-gradient(#2a2a2e, #161618);
+    color: #fff;
+}
+.phone[data-icons="tinted"] .iconApp > .liveWidget {
+    background: linear-gradient(var(--bg-colorDark4System), var(--bg-colorDark6System));
+    color: #fff;
+}
+.phone:is([data-icons="tinted"], [data-icons="clear"]) .liveWidget.calendar em {
+    color: #fff;
+}
+.phone[data-icons="clear"] .iconApp > .liveWidget {
+    background: linear-gradient(#a4a4aa, #77777d); /* opaque: the icon picture lies underneath */
+    color: #fff;
+}
+
+/* ===== controls ===== */
+.scrollContent.czPanel {
+    gap: 8px;
+}
+.czCard {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 14px;
+    border-radius: 25px;
+    background: var(--bg-itemBackground);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.czCard,
+#setup {
+    --ink: var(--bg-color);
+    --soft: color-mix(in srgb, var(--ink) 9%, transparent);
+    font: 12px/1.35 "Noto Sans", system-ui, sans-serif;
+    color: var(--ink);
+}
+.czCard h4 {
+    margin: 0;
+    font-size: 13px;
+}
+:is(.czCard, #setup) button {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+:is(.czCard, #setup) :is(button, input):focus-visible {
+    outline: 2px solid var(--bg-colorDark4System);
+    outline-offset: 2px;
+}
+:is(.czCard, #setup) input[type="range"] {
+    width: 100%;
+    margin: 6px 0 0;
+    accent-color: var(--bg-colorDark4System);
+    touch-action: none;
+}
+
+.czModes,
+.czIconStyles {
+    display: flex;
+    justify-content: space-around;
+    gap: 6px;
+}
+:is(.czCard, #setup) :is(.czModes, .czIconStyles) button {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 0 6px;
+    border-radius: 16px;
+    font-size: 11px;
+}
+:is(.czCard, #setup) :is(.czModes, .czIconStyles) button[aria-pressed="true"] {
+    background: var(--soft);
+    box-shadow: inset 0 0 0 2px var(--bg-colorDark4System);
+    font-weight: 700;
+}
+.miniPhone {
+    --paper: #eee;
+    --block: #fff;
+    width: 46px;
+    height: 88px;
+    padding: 14px 5px 0;
+    box-sizing: border-box;
+    border: 2px solid rgba(128, 128, 128, 0.6);
+    border-radius: 11px;
+    background: var(--paper);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.miniPhone.dark {
+    --paper: #000;
+    --block: #2c2c2e;
+}
+.miniPhone.auto {
+    background: linear-gradient(115deg, #eee 50%, #000 50%);
+}
+.miniPhone i {
+    height: 13px;
+    border-radius: 4px;
+    background: var(--block);
+}
+.miniPhone.auto i {
+    background: rgba(128, 128, 128, 0.45);
+}
+.miniPhone i:first-child {
+    background: var(--bg-colorDark4System);
+}
+
+.czIcon {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: calc(var(--bg-borderRadiusIcon) * 0.77);
+    background: center / var(--icon-bg-size) auto no-repeat;
+}
+.glassStage {
+    height: 150px;
+    border-radius: 18px;
+    padding: 14px;
+    box-sizing: border-box;
+    background: var(--bg-wallpaperHome) center / cover;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: #fff;
+}
+.glassStage .liquid {
+    border-radius: 18px;
+    padding: 9px 12px;
+}
+.glassStage .note {
+    font-size: 11px;
+    text-shadow: 0 0 4px rgba(0, 0, 0, 0.35);
+}
+.glassStage .note b {
+    display: block;
+    font-size: 13px;
+}
+.glassStage .dock {
+    display: flex;
+    justify-content: space-around;
+    padding: 8px;
+}
+.glassStage .czIcon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+}
+.czGlass {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.czEnds {
+    display: flex;
+    justify-content: space-between;
+    margin-top: -8px;
+    font-size: 11px;
+    opacity: 0.65;
+}
+.czSlider {
+    display: block;
+}
+.czSlider span {
+    display: flex;
+    justify-content: space-between;
+}
+.czSlider output {
+    opacity: 0.65;
+}
+
+.czSwatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+.czSwatches button,
+.czCustom {
+    position: relative;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+}
+.czSwatches i {
+    display: block;
+    height: 100%;
+    border-radius: 50%;
+}
+.czSwatches button[aria-pressed="true"],
+.czCustom.on {
+    box-shadow: 0 0 0 2px var(--bg-itemBackground), 0 0 0 4px var(--ink);
+}
+.czCustom {
+    overflow: hidden;
+    background: conic-gradient(#f44, #fd0, #3c6, #0cf, #55f, #f4c, #f44);
+    cursor: pointer;
+}
+.czCustom input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+:is(.czCard, #setup) .czLink {
+    align-self: flex-start;
+    padding: 6px 0;
+    font-weight: 700;
+    color: var(--bg-colorDark4System);
+}
+
+.czThemes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+.czThemes button {
+    font-size: 11px;
+}
+.czThemes span {
+    display: flex;
+    align-items: end;
+    justify-content: end;
+    height: 92px;
+    margin-bottom: 4px;
+    padding: 7px;
+    border-radius: 16px;
+    background: center / cover;
+}
+.czThemes i {
+    width: 14px;
+    height: 14px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+}
+.czThemes button[aria-pressed="true"] {
+    font-weight: 700;
+}
+.czThemes button[aria-pressed="true"] span {
+    box-shadow: 0 0 0 2px var(--bg-itemBackground), 0 0 0 4px var(--bg-colorDark4System);
+}
+
+.czSegment {
+    display: flex;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 14px;
+    background: var(--soft);
+}
+.czSegment.wrap {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+}
+:is(.czCard, #setup) .czSegment button {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 2px;
+    border-radius: 11px;
+    font-size: 11px;
+}
+:is(.czCard, #setup) .czSegment button[aria-pressed="true"] {
+    background: var(--bg-colorDark4System);
+    color: #fff;
+}
+:is(.czCard, #setup) .czToggle {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 30px;
+    text-align: left;
+}
+.czToggle small {
+    display: block;
+    opacity: 0.6;
+}
+.czToggle .toggleBtn {
+    right: 4px;
+}
+.czInput {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 11px 14px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--soft);
+    color: inherit;
+    font: 14px "Noto Sans", system-ui, sans-serif;
+}
+.czInput::placeholder {
+    color: inherit;
+    opacity: 0.5;
+}
+:is(.czCard, #setup) .czButton {
+    padding: 11px;
+    border-radius: 14px;
+    background: var(--soft);
+    font-weight: 700;
+}
+:is(.czCard, #setup) .czButton.danger {
+    color: #ff453a;
+}
+.czMaker {
+    display: flex;
+    gap: 12px;
+}
+.czMaker canvas {
+    width: 82px;
+    height: 182px;
+    flex: none;
+    border-radius: 14px;
+}
+.czMaker > div {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.czMaker .czSegment button {
+    font-size: 10px;
+}
+.czUse {
+    display: flex;
+    gap: 6px;
+}
+:is(.czCard, #setup) .czUse button {
+    flex: 1;
+    padding: 9px 0;
+}
+.czPickers {
+    display: flex;
+    gap: 8px;
+}
+.czPickers input {
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    cursor: pointer;
+}
+.czPickers input::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+.czPickers input::-webkit-color-swatch {
+    border: 0;
+    border-radius: 10px;
+}
+
+/* ===== welcome screen ===== */
+#setup .czThemes span {
+    height: 70px;
+}
+#setup :is(.czSwatches button, .czCustom) {
+    width: 26px;
+    height: 26px;
+}
+#setup .czAccent .czLink {
+    color: #fff;
+}
+#setup {
+    --ink: #fff;
+    --bg-itemBackground: #333;
+    --soft: rgba(255, 255, 255, 0.14);
+    position: absolute;
+    inset: 0;
+    z-index: 9998;
+    overflow: hidden;
+    border-radius: var(--bg-borderRadiusPhone);
+    box-sizing: border-box;
+    padding: 46px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #17101f;
+    outline: none;
+    animation: setupFade 0.5s;
+    transition: transform 0.55s cubic-bezier(0.5, 0, 0.2, 1), opacity 0.5s;
+    user-select: none;
+    -webkit-user-select: none;
+}
+#setup.leaving {
+    transform: translateY(-35%) scale(0.94);
+    opacity: 0;
+    pointer-events: none;
+}
+#setup > * {
+    position: relative;
+    width: 100%;
+    max-width: 330px;
+    box-sizing: border-box;
+}
+#setup > .setupBg {
+    position: absolute;
+    inset: -12%;
+    width: auto;
+    max-width: none;
+    background: var(--bg-wallpaperHome) center / cover;
+    filter: blur(26px) saturate(1.3) brightness(0.52);
+}
+.setupBg i {
+    position: absolute;
+    width: 70%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    opacity: 0.75;
+    mix-blend-mode: screen;
+    animation: setupDrift 14s ease-in-out infinite alternate;
+}
+.setupBg i:nth-child(1) {
+    left: -15%;
+    top: 5%;
+    background: radial-gradient(closest-side, #ff5fa2, transparent);
+}
+.setupBg i:nth-child(2) {
+    right: -20%;
+    top: 30%;
+    background: radial-gradient(closest-side, #5b7bff, transparent);
+    animation-duration: 18s;
+    animation-direction: alternate-reverse;
+}
+.setupBg i:nth-child(3) {
+    left: 10%;
+    bottom: 0;
+    background: radial-gradient(closest-side, var(--bg-colorDark4System), transparent);
+    animation-duration: 22s;
+}
+#setup:not(.onHello, .onEnd) .setupBg i {
+    opacity: 0.3;
+    transition: opacity 0.6s;
+}
+.setupTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 34px;
+    transition: opacity 0.3s;
+}
+.onHello .setupTop {
+    visibility: hidden;
+    opacity: 0;
+}
+#setup .back {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    font-size: 24px;
+    line-height: 28px;
+}
+#setup .skip {
+    padding: 8px 0;
+    font-size: 12px;
+    opacity: 0.8;
+}
+.onEnd .skip,
+.onEnd .dots {
+    visibility: hidden;
+}
+.dots {
+    display: flex;
+    gap: 5px;
+    margin-left: 30px;
+}
+.dots i {
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.35);
+    transition: 0.35s;
+}
+.dots i.on {
+    width: 18px;
+    background: #fff;
+}
+.setupPage {
+    flex: 1;
+    min-height: 0;
+    margin: 6px 0 14px;
+    padding: 4px;
+    overflow: hidden auto;
+    scrollbar-width: none;
+    display: flex;
+}
+.setupPage::-webkit-scrollbar {
+    display: none;
+}
+.setupPage .content {
+    margin: auto 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    animation: setupIn 0.55s cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+}
+.setupPage .backward {
+    animation-name: setupBack;
+}
+.setupPage h2 {
+    margin: 0;
+    text-align: center;
+    font-size: 23px;
+    line-height: 1.15;
+    letter-spacing: -0.4px;
+    overflow-wrap: anywhere;
+}
+.setupPage p {
+    margin: -8px 0 2px;
+    text-align: center;
+    font-size: 13px;
+    opacity: 0.8;
+}
+#setup .hello {
+    width: 92%;
+    margin: 0 auto;
+    overflow: visible;
+    filter: drop-shadow(0 4px 18px rgba(255, 255, 255, 0.35));
+}
+.hello path {
+    fill: none;
+    stroke: url(#helloInk);
+    stroke-width: 35px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1 1.1;
+    stroke-dashoffset: 1;
+    animation: setupWrite 3.6s 0.4s cubic-bezier(0.45, 0.1, 0.35, 1) forwards;
+}
+#setup .next {
+    padding: 13px;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #111;
+    font-size: 14px;
+    font-weight: 700;
+    transition: scale 0.2s;
+}
+#setup .next:active {
+    scale: 0.97;
+}
+#setup.onHello .next {
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    color: #fff;
+    font-weight: 500;
+}
+.onHello .next span {
+    display: block;
+    white-space: nowrap;
+    animation: setupHint 2.8s both;
+}
+.onHello .next::before {
+    content: "";
+    display: block;
+    width: 11px;
+    height: 11px;
+    margin: 0 auto 4px;
+    border: solid #fff;
+    border-width: 2px 0 0 2px;
+    transform: rotate(45deg);
+    animation: setupBob 1.4s ease-in-out infinite alternate;
+}
+.homeStage,
+.lockStage {
+    border-radius: 20px;
+    background: var(--bg-wallpaperHome) center / cover;
+}
+.homeStage {
+    display: flex;
+    justify-content: space-evenly;
+    align-items: center;
+    height: 104px;
+}
+.homeStage .czIcon {
+    width: 50px;
+    height: 50px;
+    border-radius: calc(var(--bg-borderRadiusIcon) * 0.91);
+}
+.lockStage {
+    background-image: var(--bg-wallpaperLock);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 12px 60px;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+}
+.lockStage b {
+    font-size: 48px;
+    line-height: 1.1;
+    font-weight: 500;
+}
+.lockStage span {
+    font-size: 14px;
+}
+.badge img {
+    display: block;
+    width: 92px;
+    margin: 0 auto 8px;
+    border-radius: 24px;
+    animation: setupPop 0.8s 0.1s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+.phone.computerMode .setupPage .content,
+.phone.tabletMode .setupPage .content {
+    gap: 12px;
+}
+
+@keyframes setupFade {
+    from {
+        opacity: 0;
+    }
+}
+@keyframes setupWrite {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+@keyframes setupIn {
+    from {
+        transform: translateX(60px);
+        opacity: 0;
+        filter: blur(8px);
+    }
+}
+@keyframes setupBack {
+    from {
+        transform: translateX(-60px);
+        opacity: 0;
+        filter: blur(8px);
+    }
+}
+@keyframes setupHint {
+    0%,
+    100% {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+    15%,
+    85% {
+        opacity: 1;
+        transform: none;
+    }
+}
+@keyframes setupBob {
+    to {
+        translate: 0 -5px;
+    }
+}
+@keyframes setupDrift {
+    to {
+        transform: translate(28%, 18%) scale(1.25);
+    }
+}
+@keyframes setupPop {
+    from {
+        transform: scale(0.3);
+        opacity: 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    #setup,
+    #setup *,
+    #setup *::before {
+        animation-duration: 0.01s !important;
+        animation-delay: 0s !important;
+        animation-iteration-count: 1 !important;
+    }
+    .onHello .next span {
+        animation: none !important;
+    }
+}
+
+/* notifications wait until the welcome screen is closed */
+.phone:has(#setup) .notificationStacked {
+    visibility: hidden;
+}

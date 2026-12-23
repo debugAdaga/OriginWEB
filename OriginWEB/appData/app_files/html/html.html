@@ -1,1 +1,56 @@
-
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="/OriginWEB/shared/app.css" />
+<script src="/OriginWEB/shared/app.js"></script>
+<title>Files</title>
+<style>
+    .meter { height: 7px; border-radius: 9px; background: var(--soft); overflow: hidden; margin: 8px 0 5px; }
+    .meter div { height: 100%; min-width: 6px; border-radius: 9px; background: var(--accent); }
+    .icon { width: 36px; height: 36px; border-radius: 12px; background: var(--soft) center / cover; display: grid; place-items: center; font-size: 17px; flex: none; }
+    .file { padding: 9px 12px; }
+</style>
+</head>
+<body>
+<header><h1>Files</h1><button class="round primary" id="import" aria-label="Import files"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></header>
+<input type="file" id="input" multiple hidden />
+<div class="tabs" id="tabs"><button data-kind="" class="on">All</button><button data-kind="photo">Photos</button><button data-kind="audio">Music</button><button data-kind="file">Docs</button></div>
+<main>
+    <div class="card"><b>Storage</b><div class="meter"><div id="used"></div></div><span class="muted small" id="usage">…</span></div>
+    <div id="list"></div>
+</main>
+<script>
+    const size = (n) => (n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(0) + " KB" : n < 1073741824 ? (n / 1048576).toFixed(1) + " MB" : (n / 1073741824).toFixed(1) + " GB");
+    let kind = "", urls = [];
+    async function render() {
+        const list = await files.list(kind).catch(() => []);
+        urls.forEach(URL.revokeObjectURL);
+        urls = [];
+        $("#list").innerHTML = list.length ? "" : '<div class="empty">Nothing here yet.<br>Tap + to import files. They stay in this browser.</div>';
+        for (const f of list) {
+            const el = document.createElement("div");
+            el.className = "card row file";
+            el.innerHTML = `<div class="icon">${{photo: "", audio: "🎵", file: "📄"}[f.kind]}</div><button class="grow" style="text-align:left" aria-label="Download ${esc(f.name)}"><div class="cut">${esc(f.name)}</div><span class="muted small">${size(f.blob.size)} · ${new Date(f.created).toLocaleDateString("en-US", {month: "short", day: "numeric"})}</span></button><button class="muted" aria-label="Delete ${esc(f.name)}"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>`;
+            if (f.kind === "photo") {
+                const url = URL.createObjectURL(f.blob);
+                urls.push(url);
+                $(".icon", el).style.backgroundImage = `url(${url})`;
+            }
+            const [open, del] = $$("button", el);
+            open.onclick = () => (f.kind === "photo" ? host.openAppByID("app_gallery") : f.kind === "audio" ? host.openAppByID("app_music") : files.download(f));
+            del.onclick = () => host.showPopup2_alert(`Delete ${f.name}?`, "Delete", "Cancel", async () => { await files.remove(f.id); render(); }, () => {});
+            $("#list").append(el);
+        }
+        const {usage = 0, quota = 0} = (await navigator.storage?.estimate?.()) ?? {};
+        $("#used").style.width = quota ? Math.min(100, (usage / quota) * 100) + "%" : 0;
+        $("#usage").textContent = quota ? `${size(usage)} of ${size(quota)} used` : "Usage is not available";
+    }
+    $$("#tabs button").forEach((b) => (b.onclick = () => { kind = b.dataset.kind; $$("#tabs button").forEach((x) => x.classList.toggle("on", x === b)); render(); }));
+    $("#import").onclick = () => $("#input").click();
+    $("#input").onchange = async (e) => { const n = await files.importFrom(e.target); if (n) toast(`${n} file${n > 1 ? "s" : ""} imported`); render(); };
+    onLifecycle(render);
+</script>
+</body>
+</html>

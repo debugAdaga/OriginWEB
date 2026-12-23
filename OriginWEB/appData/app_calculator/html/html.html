@@ -135,10 +135,10 @@
             </div>
 
             <div class="keys">
-                <button class="btn gray">mc</button>
-                <button class="btn gray">m+</button>
-                <button class="btn gray">m-</button>
-                <button class="btn gray">mr</button>
+                <button class="btn gray" data-memory="mc">mc</button>
+                <button class="btn gray" data-memory="m+">m+</button>
+                <button class="btn gray" data-memory="m-">m-</button>
+                <button class="btn gray" data-memory="mr">mr</button>
 
                 <button class="btn orange" data-action="clear">AC</button>
                 <button class="btn gray" data-action="backspace">⌫</button>
@@ -182,7 +182,7 @@
                 try {
                     const val = Function("return " + str)();
                     if (!isFinite(val) || isNaN(val)) return null;
-                    return val;
+                    return Number(val.toPrecision(12)); // hides 0.1 + 0.2 = 0.30000000000000004
                 } catch {
                     return null;
                 }
@@ -281,6 +281,35 @@
                 justCalculated = true;
                 scrollToBottom();
             };
+
+            // Memory keys
+            let memory = 0;
+            document.querySelectorAll("[data-memory]").forEach((btn) => {
+                btn.onclick = () => {
+                    const key = btn.dataset.memory;
+                    if (key === "mc") memory = 0;
+                    else if (key === "mr") {
+                        if (justCalculated || !/[-+*/]$/.test(expression)) expression = "";
+                        justCalculated = false;
+                        expression += memory < 0 && expression ? `(${memory})` : memory;
+                        mainDisplay.textContent = formatScreen(expression);
+                        updatePreview();
+                    } else memory += (key === "m+" ? 1 : -1) * (safeEval(expression) ?? 0);
+                };
+            });
+
+            // Physical keyboard
+            window.addEventListener("keydown", (e) => {
+                window.parent.OS.handleKey(e);
+                if (e.ctrlKey || e.metaKey || e.altKey) return;
+                const press = (selector) => (e.preventDefault(), document.querySelector(selector).click());
+                if (/^[\d.]$/.test(e.key))
+                    [...document.querySelectorAll(".number")].find((b) => b.textContent === e.key).click();
+                else if ("+-*/".includes(e.key)) press(`[data-op="${e.key}"]`);
+                else if (e.key === "Enter" || e.key === "=") press("[data-action='equal']");
+                else if (e.key === "Backspace") press("[data-action='backspace']");
+                else if (e.key === "Delete") press("[data-action='clear']");
+            });
 
             function scrollToBottom() {
                 mainDisplay.scrollLeft = mainDisplay.scrollWidth;

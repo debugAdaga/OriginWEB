@@ -54,11 +54,14 @@ function setScrollPointerEvents(enabled) {
 }
 
 function runOpenScript(appId) {
+    if (OS.isFrameApp(appId)) return OS.notifyApp(appId, true);
     removeScript(`/OriginWEB/appData/${appId}/js/close/close.js`);
     runScript(`/OriginWEB/appData/${appId}/js/open/open.js`);
 }
 
 function runCloseScript(appId) {
+    // The app may already have been opened again while its closing animation was running.
+    if (OS.isFrameApp(appId)) return currentOpeningElApp?.id !== appId && OS.notifyApp(appId, false);
     removeScript(`/OriginWEB/appData/${appId}/js/open/open.js`);
     runScript(`/OriginWEB/appData/${appId}/js/close/close.js`);
 }
@@ -441,6 +444,7 @@ function setupOpenById(idApp, transitionValue) {
     currentOpeningEl = document.querySelector(`[data-app='${idApp}']`);
     const appEl = currentOpeningElApp;
     const appDisplay = getAppDisplay(appEl);
+    OS.loadApp(idApp);
 
     appEl.style.transition = transitionValue;
 

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="/OriginWEB/shared/app.css" />
+<script src="/OriginWEB/shared/app.js"></script>
+<title>Browser</title>
+<style>
+    #bar { display: flex; gap: 6px; padding: 6px 10px 8px; }
+    .links { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 6px; text-align: center; }
+    .links b { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 auto 4px; border-radius: 15px; color: #fff; font-size: 18px; }
+    .links button { font-size: 10.5px; min-width: 0; }
+    #page { flex: 1; border: 0; width: 100%; background: #fff; min-height: 0; }
+    #tools { display: flex; justify-content: space-around; padding: 6px 10px 30px; }
+    .hit { display: block; width: 100%; text-align: left; }
+    .hit b { color: var(--accent); }
+</style>
+</head>
+<body>
+<form id="bar"><button type="button" class="round" id="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="m4 11 8-7 8 7v9H4Z"/></svg></button><input class="field" id="url" placeholder="Search or enter address" aria-label="Search or enter address" autocomplete="off" autocapitalize="off" spellcheck="false" /></form>
+<main id="start"></main>
+<iframe id="page" hidden title="Web page" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
+<div id="tools" hidden>
+    <button class="pill small" id="save">☆ Bookmark</button>
+    <button class="pill small primary" id="out">Open in new tab ↗</button>
+</div>
+<script>
+    const QUICK = [
+        ["Wikipedia", "https://en.m.wikipedia.org/", "#5b6470"], ["OpenStreetMap", "https://www.openstreetmap.org/export/embed.html?bbox=-0.2,51.45,0.0,51.56", "#6aa84f"],
+        ["YouTube", "https://www.youtube.com/", "#e33", 1], ["GitHub", "https://github.com/", "#24292f", 1],
+    ];
+    let current = "";
+    function home() {
+        current = "";
+        $("#url").value = "";
+        $("#page").hidden = $("#tools").hidden = true;
+        $("#page").src = "about:blank";
+        $("#start").hidden = false;
+        const marks = store.get("browser_bookmarks", []), recent = store.get("browser_history", []);
+        $("#start").innerHTML = '<h2>Quick links</h2><div class="card links" id="quick"></div><div id="marks"></div><div id="recent"></div>';
+        for (const [name, url, color, external] of QUICK) {
+            const b = document.createElement("button");
+            b.innerHTML = `<b style="background:${color}">${name[0]}</b><div class="cut">${name}</div>`;
+            b.onclick = () => (external ? window.open(url, "_blank", "noopener") : open(url));
+            $("#quick").append(b);
+        }
+        section("#marks", "Bookmarks", marks, "browser_bookmarks");
+        section("#recent", "Recent", recent, "browser_history");
+    }
+    function section(target, title, urls, key) {
+        if (!urls.length) return;
+        $(target).innerHTML = `<div class="row"><h2 class="grow">${title}</h2><button class="muted small" style="padding-right:8px">Clear</button></div><div class="card"></div>`;
+        $("button", $(target)).onclick = () => { store.set(key, []); home(); };
+        for (const url of urls) {
+            const b = document.createElement("button");
+            b.className = "hit cut";
+            b.style.padding = "5px 0";
+            b.textContent = url.replace(/^https?:\/\/(www\.)?/, "");
+            b.onclick = () => open(url);
+            $(".card", $(target)).append(b);
+        }
+    }
+    function open(url) {
+        current = url;
+        $("#url").value = url;
+        $("#start").hidden = true;
+        $("#page").hidden = $("#tools").hidden = false;
+        $("#page").src = url;
+        store.set("browser_history", [url, ...store.get("browser_history", []).filter((u) => u !== url)].slice(0, 6));
+        mark();
+    }
+    function mark() {
+        $("#save").textContent = store.get("browser_bookmarks", []).includes(current) ? "★ Saved" : "☆ Bookmark";
+    }
+    async function search(q) {
+        home();
+        $("#url").value = q;
+        const box = $("#start"), web = document.createElement("div");
+        box.innerHTML = '<h2>Search the web</h2><div class="card row" id="engines" style="flex-wrap:wrap"></div><h2>Wikipedia</h2><div id="hits" class="muted">Searching…</div>';
+        for (const [name, url] of [["Google", "https://www.google.com/search?q="], ["Yandex", "https://yandex.com/search/?text="], ["DuckDuckGo", "https://duckduckgo.com/?q="]]) {
+            const b = document.createElement("button");
+            b.className = "pill small";
+            b.textContent = name + " ↗";
+            b.onclick = () => window.open(url + encodeURIComponent(q), "_blank", "noopener");
+            $("#engines").append(b);
+        }
+        const wiki = /[а-яё]/i.test(q) ? "ru" : "en";
+        try {
+            const r = await fetch(`https://${wiki}.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=8&srsearch=${encodeURIComponent(q)}`);
+            const hits = (await r.json()).query.search;
+            if (!$("#hits")) return;
+            $("#hits").innerHTML = hits.length ? "" : "Nothing found";
+            for (const h of hits) {
+                const b = document.createElement("button"), text = new DOMParser().parseFromString(h.snippet, "text/html").body.textContent;
+                b.className = "card hit";
+                b.innerHTML = `<b>${esc(h.title)}</b><div class="small muted">${esc(text)}…</div>`;
+                b.onclick = () => open(`https://${wiki}.m.wikipedia.org/wiki/${encodeURIComponent(h.title.replaceAll(" ", "_"))}`);
+                $("#hits").append(b);
+            }
+        } catch {
+            if ($("#hits")) $("#hits").textContent = "No connection";
+        }
+    }
+    function go(text) {
+        const value = text.trim();
+        if (!value) return home();
+        const isUrl = /^https?:\/\/\S+$/i.test(value) || /^[^\s/:]+\.[a-zа-яё]{2,}(:\d+)?(\/\S*)?$/i.test(value);
+        if (!isUrl) return search(value);
+        open(/^https?:/i.test(value) ? value : "https://" + value);
+        toast("If the page stays blank, open it in a new tab");
+    }
+    window.goTo = go; // used by Spotlight
+    $("#bar").onsubmit = (e) => { e.preventDefault(); $("#url").blur(); go($("#url").value); };
+    $("#url").onfocus = () => $("#url").select();
+    $("#home").onclick = home;
+    $("#out").onclick = () => window.open(current, "_blank", "noopener");
+    $("#save").onclick = () => {
+        const list = store.get("browser_bookmarks", []);
+        store.set("browser_bookmarks", list.includes(current) ? list.filter((u) => u !== current) : [current, ...list]);
+        mark();
+    };
+    home();
+</script>
+</body>
+</html>
