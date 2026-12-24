@@ -141,9 +141,9 @@ const ControlGlass = (window.ControlGlass = (() => {
     // ================= presets =================
     // name, size, row, column
     const PRESETS = {
-        Focus: [["wifi", "2x1", 1, 1], ["bluetooth", "2x1", 1, 3], ["brightnessSlider", "2x2", 2, 1], ["soundSlider", "2x2", 2, 3], ["focus", "2x1", 4, 1], ["ringMode", "2x1", 4, 3], ["flashlight", "1x1", 5, 1], ["calculator", "1x1", 5, 2], ["eyeProtection", "1x1", 5, 3], ["location", "1x1", 5, 4]],
-        Media: [["music", "4x2", 1, 1], ["soundSlider", "1x3", 3, 1], ["brightnessSlider", "1x3", 3, 2], ["bluetooth", "2x2", 3, 3], ["ringMode", "2x1", 5, 3], ["wifi", "2x1", 6, 1], ["share", "2x1", 6, 3]],
-        Compact: ["wifi", "mobileData", "bluetooth", "location", "flashlight", "calculator", "eyeProtection", "gameMode", "nfc", "devices", "focus", "share"].map((name, i) => [name, "1x1", 1 + Math.floor(i / 4), 1 + (i % 4)]).concat([["brightnessSlider", "1x2", 4, 1], ["soundSlider", "1x2", 4, 2], ["music", "2x2", 4, 3]]),
+        Focus: [["wifi", "2x1", 1, 1], ["bluetooth", "2x1", 1, 3], ["brightnessSlider", "2x2", 2, 1], ["soundSlider", "2x2", 2, 3], ["focus", "2x1", 4, 1], ["ringMode", "2x1", 4, 3], ["flashlight", "1x1", 5, 1], ["calculator", "1x1", 5, 2], ["eyeProtection", "1x1", 5, 3], ["location", "1x1", 5, 4], ["screenRecord", "1x1", 6, 1]],
+        Media: [["music", "4x2", 1, 1], ["soundSlider", "1x3", 3, 1], ["brightnessSlider", "1x3", 3, 2], ["bluetooth", "2x2", 3, 3], ["ringMode", "2x1", 5, 3], ["wifi", "2x1", 6, 1], ["share", "2x1", 6, 3], ["screenRecord", "2x1", 7, 1]],
+        Compact: ["wifi", "mobileData", "bluetooth", "location", "flashlight", "calculator", "eyeProtection", "gameMode", "nfc", "devices", "focus", "share"].map((name, i) => [name, "1x1", 1 + Math.floor(i / 4), 1 + (i % 4)]).concat([["brightnessSlider", "1x2", 4, 1], ["soundSlider", "1x2", 4, 2], ["music", "2x2", 4, 3], ["screenRecord", "1x1", 6, 1]]),
     };
     function rebuild(layout) {
         const wasEditing = controlCenter.classList.contains("editing");

@@ -1,0 +1,166 @@
+/* Screen recording: everything here lies above the page, the video is cropped to .recArea. */
+.recLayer {
+    position: fixed;
+    inset: 0;
+    z-index: 20000;
+    pointer-events: none;
+    font: 13px/1.3 "Noto Sans", system-ui, sans-serif;
+    color: #fff;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.recLayer [hidden] {
+    display: none !important;
+}
+.recArea,
+.recTouches {
+    position: absolute;
+}
+/* An invisible change several times a second: browsers send no frames while the picture stands still. */
+.recLayer.live .recArea::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 2px;
+    height: 2px;
+    background: #888;
+    opacity: 0.004;
+    animation: recAlive 0.4s steps(2, jump-none) infinite alternate;
+}
+@keyframes recAlive {
+    to {
+        opacity: 0.02;
+    }
+}
+.recProbe {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 2px;
+    height: 2px;
+    opacity: 0;
+}
+.recTouches {
+    inset: 0;
+    overflow: hidden;
+}
+.recTouch {
+    position: absolute;
+    left: 0;
+    top: 0;
+    will-change: transform;
+}
+.recTouch b {
+    position: absolute;
+    left: -19px;
+    top: -19px;
+    box-sizing: border-box;
+    width: 38px;
+    height: 38px;
+    border: 1.5px solid rgba(255, 255, 255, 0.85);
+    border-radius: 50%;
+    background: rgba(150, 150, 160, 0.42);
+    box-shadow: 0 1px 7px rgba(0, 0, 0, 0.3);
+}
+.recTouch.trail b {
+    border: 0;
+    box-shadow: none;
+    background: rgba(200, 200, 210, 0.5);
+}
+.recCount {
+    position: absolute;
+    translate: -50% -50%;
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    width: 150px;
+    padding: 18px 0 16px;
+    border-radius: 34px;
+    background: rgba(20, 20, 24, 0.72);
+    pointer-events: auto;
+    cursor: pointer;
+}
+.recCount b {
+    font-size: 76px;
+    line-height: 1;
+}
+.recCount span {
+    opacity: 0.75;
+}
+.recPill {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 6px 6px 13px;
+    border-radius: 24px;
+    background: rgba(20, 20, 24, 0.85);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
+    pointer-events: auto;
+    white-space: nowrap;
+}
+.recPill.inside {
+    translate: -50%;
+    scale: 0.85;
+    background: rgba(20, 20, 24, 0.6);
+}
+.recPill > i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #ff3b30;
+}
+.recPill time {
+    min-width: 40px;
+    font-variant-numeric: tabular-nums;
+}
+.recPill button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 18px;
+    background: #ff3b30;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.recPill button i {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    background: #fff;
+}
+.recPill button:focus-visible {
+    outline: 2px solid #fff;
+}
+.recVideo {
+    display: block;
+    max-width: 100%;
+    height: min(400px, 40vh);
+    margin: 0 auto;
+    border-radius: 16px;
+    background: #000;
+    object-fit: contain;
+}
+.sheetBody .czCard :is(p, ol) {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+}
+.sheetBody .czCard ol {
+    padding-left: 20px;
+}
+.controlCenter .grid-cc.main > .item[name="screenRecord"].active {
+    background: #ff3b30 !important;
+}
+.controlCenter .grid-cc.main > .item[name="screenRecord"].active svg {
+    fill: #fff !important;
+}
+/* Clean mode for the recorder of the device: only the phone stays on the page. */
+body.presenting :is(#in4, #versionText, #allBtnForDebug, #powerBtn, .volumeBtn, .cameraBtn) {
+    visibility: hidden !important;
+}

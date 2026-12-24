@@ -334,6 +334,9 @@
     min-height: 30px;
     text-align: left;
 }
+.czToggle span:has(small) {
+    padding-right: 62px; /* the switch */
+}
 .czToggle small {
     display: block;
     opacity: 0.6;

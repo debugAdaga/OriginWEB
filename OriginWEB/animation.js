@@ -126,6 +126,7 @@ function openApp(el) {
     clearTimer(timeOutClosingApp, currentOpeningElApp.id);
 
     const appEl = currentOpeningElApp;
+    Genie.open(appEl, currentOpeningEl); // "iOS 27" style, does nothing with the others
     timeOutOpeningApp[appEl.id] = setTimeout(() => {
         appEl.style.pointerEvents = "auto";
         timeOutOpeningApp[appEl.id] = null;
@@ -147,7 +148,7 @@ function closeApp() {
 function doCloseApp({delayMs, shouldCloseToCenter, afterClose}) {
     if (!currentOpeningElApp || !currentOpeningEl) return false;
 
-    if (shouldCloseToCenter && shouldCloseToCenter()) {
+    if (!Genie.on() && shouldCloseToCenter && shouldCloseToCenter()) {
         closeAppToCenter();
         return false;
     }
@@ -168,14 +169,16 @@ function doCloseApp({delayMs, shouldCloseToCenter, afterClose}) {
 
     appEl.style.pointerEvents = ``;
 
-    timeOutClosingApp[appEl.id] = setTimeout(() => {
+    const finish = () => {
         appDisplay.style.display = ``;
         hideIcon(iconEl, false);
         appEl.style.opacity = ``;
         timeOutClosingApp[appEl.id] = null;
-        setScrollPointerEvents(true);
+        setScrollPointerEvents(!currentOpeningElApp); // another app may be open by now
         runCloseScript(appEl.id);
-    }, delayMs);
+    };
+    if (Genie.close(appEl, iconEl, finish)) setScrollPointerEvents(true);
+    else timeOutClosingApp[appEl.id] = setTimeout(finish, delayMs);
 
     if (afterClose) afterClose();
 
@@ -197,6 +200,7 @@ function closeAppToCenterCore({easing, afterFinish}) {
     const iconEl = currentOpeningEl;
     const appDisplay = getAppDisplay(appEl);
 
+    const from = Genie.cancel(appEl);
     appEl.style.transition = `all 0s 0.4s, opacity 0s 0s`;
     appEl.style.transform = ``;
 
@@ -214,7 +218,7 @@ function closeAppToCenterCore({easing, afterFinish}) {
 
     const anim = appEl.animate(
         [
-            {transform: getComputedStyle(appEl).transform},
+            {transform: from || getComputedStyle(appEl).transform},
             {opacity: 1},
             {transform: "translateY(-150px) scale(0.01)", opacity: 0},
         ],
@@ -247,6 +251,7 @@ function closeAppToLeft() {
     const iconEl = currentOpeningEl;
     const appDisplay = getAppDisplay(appEl);
 
+    const from = Genie.cancel(appEl);
     appEl.style.transition = `all 0s`;
     appEl.style.transform = ``;
 
@@ -264,7 +269,7 @@ function closeAppToLeft() {
 
     const anim = appEl.animate(
         [
-            {transform: getComputedStyle(appEl).transform},
+            {transform: from || getComputedStyle(appEl).transform},
             {opacity: 1},
             {transform: "translateX(-100%) scale(0.8)", opacity: 1},
         ],
@@ -294,6 +299,7 @@ function isVisuallyInsidePhone(el) {
 }
 
 function updateTransform(y, x, d = "0.1") {
+    if (Genie.drag(currentOpeningElApp, currentOpeningEl, y, x)) return;
     const clampedY = Math.max(0, Math.min(MAX_PULL_Y, y));
 
     currentOpeningElApp.style.transition = `all ${d}s`;
@@ -303,6 +309,7 @@ function updateTransform(y, x, d = "0.1") {
 }
 
 function resetpop() {
+    if (Genie.release(currentOpeningElApp)) return;
     currentOpeningElApp.style.transition = `all 0.4s`;
     currentOpeningElApp.style.transform = ``;
 }
@@ -454,6 +461,7 @@ function setupOpenById(idApp, transitionValue) {
     setScrollPointerEvents(false);
 
     clearTimer(timeOutClosingApp, appEl.id);
+    Genie.keep(appEl);
 
     appEl.style.pointerEvents = "auto";
 
@@ -494,6 +502,8 @@ function openAppByID(idApp) {
         setStoredAnimation(appEl, anim, () => {
             runOpenScript(appEl.id);
         });
+    } else if (hadNoOpenApp && Genie.open(appEl, currentOpeningEl)) {
+        runOpenScript(appEl.id);
     } else if (hadNoOpenApp) {
         const anim = appEl.animate([{transform: "scale(0.6)", opacity: 0}, {opacity: 1}, {transform: "scale(1)"}], {
             duration: OPEN_SWITCH_DURATION * speed,

@@ -103,6 +103,7 @@ const Nav = (window.Nav = (() => {
         leaving = null;
         for (const id of recent) {
             const app = document.getElementById(id);
+            Genie.cancel(app);
             app.style.transform = app.style.transition = "";
             app.style.pointerEvents = "";
             app.classList.add("recent");
@@ -116,7 +117,14 @@ const Nav = (window.Nav = (() => {
     function closeRecents() {
         const next = leaving;
         phone.classList.remove("recentsOn");
+        const still = ["ios", "fade"].includes(phone.dataset.motion); // the closed windows of these styles have full size
         for (const card of cards.children) {
+            if (still && card.app.id !== next && card.app !== currentOpeningElApp) {
+                card.app.classList.remove("recent", "still");
+                card.app.style.removeProperty("--card");
+                continue;
+            }
+            if (card.app === currentOpeningElApp) Genie.adopt(card.app);
             card.app.classList.remove("recent", "still");
             card.app.style.removeProperty("--card");
             if (card.app.id !== next && card.app !== currentOpeningElApp) card.app.animate([{opacity: 1}, {opacity: 0}], {duration: 120});
@@ -224,12 +232,13 @@ const Nav = (window.Nav = (() => {
         content = $(".libBody", library);
     let tab = localStorage.getItem("libraryTab") || "groups";
 
-    const run = (icon) => {
+    const run = (icon, button) => {
+        Genie.from(icon.dataset.app, button?.querySelector("i"));
         Layers.hideAll();
         if (currentOpeningElApp?.id !== icon.dataset.app) openAppByID(icon.dataset.app);
     };
     function item(icon) {
-        const button = Folders.appButton(icon, () => Date.now() - held > 500 && run(icon));
+        const button = Folders.appButton(icon, () => Date.now() - held > 500 && run(icon, button));
         let timer = 0;
         const stop = () => clearTimeout(timer);
         button.onpointerdown = () => {

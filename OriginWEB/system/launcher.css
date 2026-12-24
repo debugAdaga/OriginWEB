@@ -782,6 +782,101 @@
     display: none;
 }
 
+/* iOS 27: genie.js moves full-size windows with transforms, so the geometry never changes. */
+.phone[data-motion="ios"] :is(#allAppIconScreen, #wallpaperHome).open {
+    transform: none;
+}
+.phone[data-motion="ios"] #allAppIconScreen:not(.scaleForMovingApp, .scaleForEdit) #blurAllApp {
+    transform: none;
+    transition: none;
+    background: #00000030;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+}
+.phone[data-motion="ios"] .app {
+    left: 0 !important;
+    right: auto !important;
+    bottom: 0 !important;
+    translate: none !important;
+    scale: 1 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: calc(var(--bg-borderRadiusPhone) - 2px) !important;
+    transform-origin: 0 0;
+    will-change: auto;
+}
+.phone[data-motion="ios"] .app.recent {
+    transform-origin: center;
+}
+.phone[data-motion="ios"] .app:not(.recent) {
+    transition: none !important;
+}
+.phone[data-motion="ios"] .app::before {
+    display: none;
+}
+.app.genieRun {
+    opacity: 1;
+    z-index: 30;
+    border-radius: 0 !important;
+    will-change: transform, clip-path;
+}
+.app.genieRun > .appDisplay {
+    transition: none !important;
+    will-change: opacity;
+}
+.app.genieClosing {
+    pointer-events: auto !important;
+    cursor: pointer;
+}
+.app.genieClosing > .appDisplay {
+    pointer-events: none;
+}
+.genieIcon {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 5;
+    overflow: hidden;
+    transform-origin: 0 0;
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+.genieShadow {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 29;
+    border-radius: var(--bg-borderRadiusPhone);
+    box-shadow: 0 24px 70px 6px rgba(0, 0, 0, 0.45);
+    transform-origin: 0 0;
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+.genieBusy :is(#horizontalScrollAppScreen, #favApp) {
+    transition: none !important;
+    will-change: transform;
+}
+[data-motion="ios"] .demoPhone b {
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 16px;
+    transform-origin: 80% 28%;
+    transition: transform calc(0.5s * var(--bg-speedAnimation)) linear(0, 0.13 10%, 0.4 22%, 0.72 37%, 0.93 53%, 1.006 70%, 1.008 82%, 1), opacity 0.1s 0.38s;
+}
+[data-motion="ios"] .demoPhone b.open {
+    transform: none;
+    transition-delay: 0s;
+}
+[data-motion="ios"] .demoPhone b:not(.open) {
+    transform: rotateX(-30deg) scale(0.2, 0.1);
+    opacity: 0;
+}
+
 .motionDemo {
     display: grid;
     place-items: center;
