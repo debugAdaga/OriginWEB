@@ -4,6 +4,7 @@
     const {h, choice, card, get, set, live} = Customize;
     const APP = [
         ["fluid", "Fluid"],
+        ["ios", "iOS 27"],
         ["spring", "Spring"],
         ["gentle", "Gentle"],
         ["snappy", "Snappy"],

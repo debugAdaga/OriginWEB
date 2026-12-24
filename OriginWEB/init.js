@@ -311,6 +311,7 @@ scrollAppScreen.scrollBy({left: -10, behavior: "smooth"});
             });
         }
     }
+    Recorder.addTile();
     if (typeof window.updateCCStoreNotWork === "function") {
         window.updateCCStoreNotWork();
     }

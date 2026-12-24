@@ -4,7 +4,8 @@ const Customize = (window.Customize = (() => {
     const KEY = "customize_v1";
     const WALLPAPERS = "/OriginWEB/originData/wallpaper/";
     const DEFAULTS = {mode: "light", accent: "", icons: "default", font: "", blur: 0, dim: 0, hour12: false, seconds: false, speed: 1, name: "", greet: true,
-        tint: "", motionApp: "fluid", motionPage: "slide", ccLook: "glass", ccShape: "round", ccBlur: 6, ccAccent: false, ccLabels: true};
+        tint: "", motionApp: "fluid", motionPage: "slide", ccLook: "glass", ccShape: "round", ccBlur: 6, ccAccent: false, ccLabels: true,
+        recArea: "screen", recBitrate: 8, recFps: 60, recFormat: "auto", recCountdown: 3, recTouches: true, recSound: false, recSharp: false};
 
     const FONTS = {
         "": ["Default", "inherit"],

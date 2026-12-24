@@ -17,6 +17,8 @@ Add `#tablet`, `#computer` or `#fold` to the address to change the device.
 - `OriginWEB/system/folders.js` – home screen folders, resize handle for icons (`Folders` API)
 - `OriginWEB/system/navigation.js` – Back, recent apps, app library, navigation gestures (`Nav` API)
 - `OriginWEB/system/motion.js` – animation styles for apps and home screen pages
+- `OriginWEB/system/genie.js` – the "iOS 27" app animation: spring-driven windows that can be caught at any moment
+- `OriginWEB/system/recorder.js` – screen recording: tile, countdown, touches, preview, settings (`Recorder` API)
 - `OriginWEB/system/controlGlass.js` – Control Center glass, tile sizes and layouts (`ControlGlass` API)
 - `OriginWEB/system/egg.js` – a surprise in Settings → About
 - `OriginWEB/system/layers.js` – full-screen panels and bottom sheets used by the scripts above (`Layers` API)

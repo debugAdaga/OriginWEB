@@ -220,6 +220,7 @@ const Folders = (window.Folders = (() => {
                         takeOut(icon).then(() => (shown?.isConnected ? fillView() : Layers.hide(view)));
                         return;
                     }
+                    Genie.from(icon.dataset.app, button.querySelector("i"));
                     Layers.hide(view);
                     openApp(icon);
                 });
