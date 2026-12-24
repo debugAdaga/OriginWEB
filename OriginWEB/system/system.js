@@ -159,6 +159,7 @@ const OS = (window.OS = (() => {
         islandButtons[0].innerHTML = icon("prev");
         islandButtons[1].innerHTML = icon(music.playing ? "pause" : "play");
         islandButtons[2].innerHTML = icon("next");
+        window.dispatchEvent(new CustomEvent("os:music", {detail: music}));
         document.querySelectorAll('.controlCenter .grid-cc.main .item[name="music"]').forEach((tile) => {
             $(".trackName", tile).textContent = music.name;
             $(".trackImg", tile).style.background = music.cover;
@@ -241,7 +242,7 @@ const OS = (window.OS = (() => {
 
     // ================= widgets =================
     const widgets = {};
-    for (const name of ["weather", "calendar"]) {
+    for (const name of ["weather", "calendar", "clock", "music", "notes", "gallery", "settings"]) {
         const host = $(`.iconApp[data-app="app_${name}"]`);
         if (!host) continue;
         widgets[name] = document.createElement("div");
@@ -272,6 +273,22 @@ const OS = (window.OS = (() => {
             }</div>`;
         }
     }
+    /** Widgets of the other apps, they repaint only when their data has changed. */
+    function paintAppWidgets() {
+        const put = (name, html) => widgets[name] && widgets[name].dataset.html !== html && ((widgets[name].innerHTML = html), (widgets[name].dataset.html = html));
+        const now = new Date();
+        put("clock", `<div class="dial"><i style="rotate:${now.getHours() * 30 + now.getMinutes() / 2}deg"></i><i style="rotate:${now.getMinutes() * 6}deg"></i></div>`);
+        put("music", `<div class="cover" style="${esc(music.cover ? `background:${music.cover}` : "")}"></div><strong class="cut">${esc(music.name)}</strong><div>${music.playing ? "Playing" : "Paused"}</div>`);
+        const note = read("notes_v1", [])[0];
+        put("notes", `<strong>Notes</strong><div class="lines">${note ? `<b>${esc(note.title || "Untitled")}</b>${esc(String(note.text || "").slice(0, 90))}` : "Tap to write your first note"}</div>`);
+        put("gallery", '<div class="bottom"><strong>Wallpaper</strong><br>of the day</div>');
+        const level = document.querySelector("#battery .batteryNum").textContent;
+        put("settings", `<div class="gauge" style="--level:${parseInt(level) || 0}%"><span>${esc(level)}<small>%</small></span></div><div class="bottom">Battery</div>`);
+    }
+    setInterval(paintAppWidgets, 15000);
+    window.addEventListener("os:music", paintAppWidgets);
+    window.addEventListener("os:data", paintAppWidgets);
+    paintAppWidgets();
     const refreshWeather = () => Weather.load().then(paintWidgets, () => {});
     window.addEventListener("os:data", paintWidgets);
     setInterval(paintWidgets, 60000);
@@ -377,10 +394,10 @@ const OS = (window.OS = (() => {
         if (dx > 40) swipe = null;
         else if (dy > 45) {
             swipe = null;
-            openSpotlight();
+            HomeStyle.run(Customize.get().gestureDown);
         } else if (dy < -45) {
             swipe = null;
-            Nav.library();
+            HomeStyle.run(Customize.get().gestureUp);
         }
     });
     window.addEventListener("pointerup", () => (swipe = null));
