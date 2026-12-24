@@ -5,7 +5,15 @@ const Customize = (window.Customize = (() => {
     const WALLPAPERS = "/OriginWEB/originData/wallpaper/";
     const DEFAULTS = {mode: "light", accent: "", icons: "default", font: "", blur: 0, dim: 0, hour12: false, seconds: false, speed: 1, name: "", greet: true,
         tint: "", motionApp: "fluid", motionPage: "slide", ccLook: "glass", ccShape: "round", ccBlur: 6, ccAccent: false, ccLabels: true,
-        recArea: "screen", recBitrate: 8, recFps: 60, recFormat: "auto", recCountdown: 3, recTouches: true, recSound: false, recSharp: false};
+        recArea: "screen", recBitrate: 8, recFps: 60, recFormat: "auto", recCountdown: 3, recTouches: true, recSound: false, recSharp: false,
+        // home screen, see homeStyle.js and effects.js
+        live: "none", liveCount: 50, liveSpeed: 1, liveLock: true, hue: 0, saturation: 100, dock: "glass", dockRadius: 32, dockZoom: false,
+        iconFx: "none", iconIdle: "none", iconTap: "none", touchFx: "none", labelColor: "auto", labelBold: false, labelShadow: false, dots: "dots",
+        battery: "pill", statusLook: "clear", statusText: "", lockFx: "none", lockWeather: false, lockBattery: false, lockEvent: false, lockQuote: false, shuffle: "off",
+        lockLeft: "flashlight", lockRight: "camera", widgetLook: "color", gestureUp: "library", gestureDown: "search", gestureHold: "studio", homeGrid: "4x6", vibe: "",
+        // Control Center, see controlStudio.js
+        ccPalette: "white", ccColor: "#7a5cff", ccTintAll: false, ccFill: 0, ccDim: 18, ccBackdrop: "wallpaper", ccHeader: "clock", ccOpen: "pop", ccPos: "top",
+        ccSlider: "white", ccValues: true, ccGlow: false, ccTiles: {}};
 
     const FONTS = {
         "": ["Default", "inherit"],
@@ -41,6 +49,9 @@ const Customize = (window.Customize = (() => {
         ["lavender", "Lavender", "#e28450", "tinted", "#ffb27a", "dark", 0.15],
         ["shadow", "Violet", "#9b5bb0", "color", "#8f62ad", "light", 0.15],
     ];
+
+    /** Home screen grid of a device; on the phone it can be changed by the user. */
+    window.homeGrid = (type, cols, rows) => (type === "phone" && /^[45]x[67]$/.test(cfg.homeGrid) ? cfg.homeGrid.split("x") : [cols, rows]);
 
     const rootEl = document.documentElement;
     const css = (name, value) => (value === "" ? rootEl.style.removeProperty(name) : rootEl.style.setProperty(name, value));
@@ -102,7 +113,8 @@ const Customize = (window.Customize = (() => {
         phone.classList.toggle("customFont", !!cfg.font);
         css("--sys-font", cfg.font ? FONTS[cfg.font]?.[1] ?? "" : "");
 
-        wallpaperFx.style.backdropFilter = cfg.blur ? `blur(${cfg.blur}px)` : "";
+        const colors = `${cfg.hue ? ` hue-rotate(${cfg.hue}deg)` : ""}${cfg.saturation !== 100 ? ` saturate(${cfg.saturation}%)` : ""}`;
+        wallpaperFx.style.backdropFilter = (cfg.blur ? `blur(${cfg.blur}px)` : "") + colors;
         wallpaperFx.style.background = `rgba(0, 0, 0, ${cfg.dim / 100})`;
 
         speed = cfg.speed; // appScreen.js: duration factor of scripted animations
@@ -527,25 +539,63 @@ const Customize = (window.Customize = (() => {
         return el;
     }
 
+    /** Splits a long page: `groups` = [[title, ...cards], …], only one group is visible. */
+    function tabs(groups) {
+        const el = h("div", "czTabs"),
+            bar = h("div", "czSegment czTabBar"),
+            panes = groups.map(([, ...cards]) => {
+                const pane = h("div", "czPane");
+                pane.append(...cards);
+                return pane;
+            });
+        const show = (index) => {
+            panes.forEach((pane, i) => (pane.hidden = i !== index));
+            [...bar.children].forEach((button, i) => button.setAttribute("aria-pressed", i === index));
+        };
+        groups.forEach(([title], i) => {
+            const button = h("button", "", title);
+            button.onclick = () => {
+                show(i);
+                const scroller = el.closest(".scrollYSettings"),
+                    above = scroller ? el.getBoundingClientRect().top - scroller.getBoundingClientRect().top : 0;
+                if (above < 0) scroller.scrollTop += above; // the start of the new section
+                bar.scrollTo({left: button.offsetLeft - (bar.clientWidth - button.offsetWidth) / 2, behavior: "smooth"});
+            };
+            bar.append(button);
+        });
+        el.append(bar, ...panes);
+        el.show = (child) => show(Math.max(0, panes.findIndex((pane) => pane.contains(child))));
+        show(0);
+        return el;
+    }
+
     // ================= Settings → Appearance =================
     function buildPanel() {
         const panel = h("div", "appInApp", '<div class="backBtnForAppInApp">Appearance</div><div class="scrollYSettings"><div class="scrollContent czPanel"></div></div>');
         panel.id = "app_SettingsAppAppearance";
         const content = panel.querySelector(".scrollContent");
-        const add = (...parts) => content.append(card(...parts));
+        const groups = {Wallpaper: [], Colour: [], Icons: [], More: []};
+        let group = "Wallpaper";
+        const add = (...parts) => groups[group].push(card(...parts));
         add("Wallpapers with matching colours", controls.gallery());
         add("Themes", controls.themes());
+        group = "Colour";
         add("Mode", controls.mode());
         add("Liquid Glass", controls.glass());
         add("Accent colour", controls.accent());
+        group = "Icons";
         add("Icons", controls.icons(), controls.shape());
         add("Icon colour", controls.tint());
+        group = "Wallpaper";
         add(
             "Home wallpaper",
             slider("Blur", [0, 24, 1], () => cfg.blur, (blur) => set({blur}), (v) => v + " px"),
-            slider("Dim", [0, 70, 1], () => cfg.dim, (dim) => set({dim}), (v) => v + "%")
+            slider("Dim", [0, 70, 1], () => cfg.dim, (dim) => set({dim}), (v) => v + "%"),
+            slider("Hue", [0, 360, 5], () => cfg.hue, (hue) => set({hue}), (v) => v + "°"),
+            slider("Saturation", [0, 200, 5], () => cfg.saturation, (saturation) => set({saturation}), (v) => v + "%")
         );
         add("Create a wallpaper", wallpaperMaker());
+        group = "More";
         add(
             "System font",
             choice(
@@ -583,6 +633,7 @@ const Customize = (window.Customize = (() => {
             tb_system("Appearance reset");
         };
         add("", replay, reset);
+        content.append(tabs(Object.entries(groups).map(([title, cards]) => [title, ...cards])));
 
         document.querySelector("#app_settings .appDisplay").append(panel);
         addItem(panel.id, "Appearance", "wallpapers &#x2022; themes &#x2022; icons &#x2022; fonts &#x2022; greeting", "M12 2a10 10 0 1 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 22 10.8C22 5.9 17.5 2 12 2ZM6.5 13a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3-4.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3 4.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z", "app_SettingsAppAbout");
@@ -627,5 +678,5 @@ const Customize = (window.Customize = (() => {
     document.getElementById("inputRangeIconBRadius").addEventListener("input", () => setTimeout(changed));
     setInterval(paintGreeting, 30000);
 
-    return {get: () => ({...cfg}), set, controls, h, live, hello, choice, slider, toggle, card, page};
+    return {get: () => ({...cfg}), set, controls, h, live, hello, choice, slider, toggle, card, page, tabs, save, DEFAULTS, FONTS, GALLERY, themeUrl, setWallpaper, setGallery, glass, corner, accentFromWallpaper};
 })());

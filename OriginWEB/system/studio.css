@@ -1,0 +1,1509 @@
+/* Styles of effects.js, homeStyle.js, studio.js, controlStudio.js and the welcome screen previews. */
+
+/* ===== live wallpaper and touches ===== */
+.liveCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    pointer-events: none;
+}
+.lockLive {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--bg-borderRadiusPhone);
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 1;
+}
+.phone.off .lockLive {
+    opacity: 0;
+}
+.touchFx {
+    position: absolute;
+    inset: 0;
+    z-index: 10020;
+    overflow: hidden;
+    border-radius: var(--bg-borderRadiusPhone);
+    pointer-events: none;
+}
+.touchFx i {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    margin: -7px;
+    font: 16px/14px system-ui;
+    text-align: center;
+    color: #ff4f8b;
+    text-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
+}
+.touchFx .stars {
+    color: #ffd23c;
+}
+.touchFx .sparks {
+    width: 6px;
+    height: 6px;
+    margin: -3px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 8px 2px var(--bg-colorDark4System);
+}
+.touchFx .ring {
+    width: 90px;
+    height: 90px;
+    margin: -45px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-sizing: border-box;
+    box-shadow: 0 0 14px var(--bg-colorDark4System), inset 0 0 14px var(--bg-colorDark4System);
+}
+#screenFilter {
+    position: absolute;
+    inset: 0;
+    z-index: 10019;
+    border-radius: var(--bg-borderRadiusPhone);
+    pointer-events: none;
+}
+#screenFilter.grey {
+    backdrop-filter: grayscale(1);
+}
+#screenFilter.invert {
+    backdrop-filter: invert(1);
+}
+#screenFilter.grey.invert {
+    backdrop-filter: grayscale(1) invert(1);
+}
+
+/* ===== dock (index.html has !important rules for #favApp) ===== */
+#phone #favApp {
+    border-radius: var(--dockRadius, 32px) !important;
+}
+#phone[data-dock="clear"] #favApp {
+    background: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+#phone[data-dock="solid"] #favApp {
+    background: rgba(255, 255, 255, 0.86) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+#phone.darkMode[data-dock="solid"] #favApp {
+    background: rgba(24, 24, 28, 0.88) !important;
+}
+#phone[data-dock="line"] #favApp {
+    background: rgba(0, 0, 0, 0.12) !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.85) !important;
+    box-shadow: 0 0 14px color-mix(in srgb, var(--bg-colorDark4System) 60%, transparent) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+#phone[data-dock="accent"] #favApp {
+    background: linear-gradient(120deg, color-mix(in srgb, var(--bg-colorDark4System) 80%, transparent), color-mix(in srgb, var(--bg-colorDark4System) 45%, transparent)) !important;
+}
+#phone[data-dock="float"] #favApp {
+    background: linear-gradient(rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.12)) !important;
+    box-shadow: 0 16px 30px -6px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.8) !important;
+}
+#phone:not(.computerMode) #favApp > .iconApp {
+    scale: calc(var(--s) * var(--zoom, 1));
+}
+
+/* ===== icons ===== */
+#phone[data-iconfx="shadow"] :is(.appScreen, #favApp) > .iconApp:not(.hidden) {
+    box-shadow: 0 9px 14px -4px rgba(0, 0, 0, 0.5) !important;
+}
+#phone[data-iconfx="glow"] :is(.appScreen, #favApp) > .iconApp:not(.hidden) {
+    box-shadow: 0 0 18px 1px color-mix(in srgb, var(--bg-colorDark4System) 75%, #fff 10%) !important;
+}
+#phone[data-iconfx="outline"] :is(.appScreen, #favApp) > .iconApp:not(.hidden) {
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.92), 0 5px 12px rgba(0, 0, 0, 0.25) !important;
+}
+#phone[data-iconfx="neon"] :is(.appScreen, #favApp) > .iconApp:not(.hidden) {
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--bg-colorDark4System), #fff 55%), 0 0 12px 2px var(--bg-colorDark4System) !important;
+}
+#phone:not(.lowPower)[data-idle="sway"] .appScreen > .iconApp {
+    animation: idleSway 3.4s ease-in-out infinite alternate;
+}
+#phone:not(.lowPower)[data-idle="breathe"] .appScreen > .iconApp {
+    animation: idleBreathe 2.6s ease-in-out infinite alternate;
+}
+#phone:not(.lowPower)[data-idle="shine"] .appScreen > .iconApp {
+    animation: idleShine 5s ease-in-out infinite;
+}
+#phone[data-idle] .appScreen > .iconApp:nth-child(3n) {
+    animation-delay: -1.3s;
+}
+#phone[data-idle] .appScreen > .iconApp:nth-child(3n + 1) {
+    animation-delay: -2.6s;
+}
+#phone:is(.layered:not(:has(#studio)), :has(.app.open)) .appScreen > .iconApp {
+    animation-play-state: paused !important;
+}
+@keyframes idleSway {
+    from {
+        rotate: -2.4deg;
+    }
+    to {
+        rotate: 2.4deg;
+    }
+}
+@keyframes idleBreathe {
+    from {
+        filter: brightness(0.94);
+    }
+    to {
+        filter: brightness(1.14);
+    }
+}
+@keyframes idleShine {
+    0%,
+    82%,
+    100% {
+        filter: none;
+    }
+    90% {
+        filter: brightness(1.55) saturate(1.2);
+    }
+}
+#phone:not([data-label="auto"]) .iconApp label {
+    mix-blend-mode: normal;
+}
+#phone[data-label="white"] .iconApp label {
+    color: #fff;
+}
+#phone[data-label="black"] .iconApp label {
+    color: #101014;
+}
+#phone[data-label="accent"] .iconApp label {
+    color: color-mix(in srgb, var(--bg-colorDark4System), #fff 22%);
+}
+#phone[data-label="none"] .iconApp label {
+    display: none;
+}
+#phone.labelBold .iconApp label {
+    font-weight: 700;
+}
+#phone.labelShadow .iconApp label {
+    mix-blend-mode: normal;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+}
+
+/* ===== page indicator ===== */
+#phone[data-dots="none"] #pager {
+    display: none;
+}
+#phone[data-dots="line"] #pager .dot {
+    width: 16px;
+    height: 3px;
+    border-radius: 2px;
+}
+#phone[data-dots="bar"] #pager .dot {
+    transition: width 0.3s, opacity 0.3s;
+}
+#phone[data-dots="bar"] #pager .dot.active {
+    width: 20px;
+    border-radius: 3px;
+}
+#phone[data-dots="numbers"] #pager {
+    counter-reset: page;
+    padding: 4px 9px;
+    gap: 8px;
+}
+#phone[data-dots="numbers"] #pager .dot {
+    counter-increment: page;
+    width: auto;
+    height: auto;
+    background: none;
+    color: #fff;
+    font: 600 11px/1.2 system-ui;
+}
+#phone[data-dots="numbers"] #pager .dot::before {
+    content: counter(page);
+}
+
+/* ===== widgets ===== */
+.liveWidget strong {
+    font-weight: 700;
+    font-size: 12px;
+}
+.liveWidget.clock {
+    background: linear-gradient(#25262e, #0e0f13);
+    align-items: center;
+    justify-content: center;
+}
+.dial {
+    position: relative;
+    height: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: repeating-conic-gradient(from -1.5deg, currentColor 0 3deg, transparent 0 30deg);
+    -webkit-mask: radial-gradient(circle, #000 100%, transparent 0);
+}
+.dial::before {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border-radius: 50%;
+    background: #16171c;
+}
+.dial::after {
+    content: "";
+    position: absolute;
+    inset: calc(50% - 4px);
+    border-radius: 50%;
+    background: var(--bg-colorDark4System);
+}
+.dial i {
+    position: absolute;
+    left: calc(50% - 2px);
+    bottom: 50%;
+    width: 4px;
+    height: 24%;
+    border-radius: 2px;
+    background: #fff;
+    transform-origin: 50% 100%;
+}
+.dial i + i {
+    left: calc(50% - 1.5px);
+    width: 3px;
+    height: 36%;
+    background: var(--bg-colorDark4System);
+}
+.liveWidget.music {
+    background: linear-gradient(135deg, #ff5a7a, #8a3dff);
+}
+.liveWidget .cover {
+    width: 40px;
+    height: 40px;
+    flex: none;
+    margin-bottom: auto;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.28);
+    background-size: cover !important;
+}
+.liveWidget.notes {
+    background: linear-gradient(#ffd45a 0 30px, #fffdf3 0);
+    color: #3b2f0a;
+}
+.darkMode .liveWidget.notes {
+    background: linear-gradient(#d9a91e 0 30px, #1f1e1a 0);
+    color: #f4ecd2;
+}
+.liveWidget.notes strong {
+    color: #3b2f0a;
+}
+.liveWidget .lines {
+    margin-top: 13px;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+.liveWidget .lines b {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+}
+.liveWidget.gallery {
+    background: linear-gradient(transparent 50%, rgba(0, 0, 0, 0.45)), var(--bg-wallpaperLock) center / cover;
+}
+.liveWidget.settings {
+    background: linear-gradient(#26c36a, #0f8f55);
+}
+.gauge {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: conic-gradient(#fff var(--level), rgba(255, 255, 255, 0.28) 0);
+    -webkit-mask: radial-gradient(circle closest-side, transparent 0, #000 0);
+}
+.liveWidget .gauge {
+    position: relative;
+    width: 62px;
+    height: 62px;
+    margin: 0 auto;
+}
+.liveWidget .gauge::before {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border-radius: 50%;
+    background: #17a35e;
+}
+.liveWidget .gauge span {
+    position: relative;
+    font-size: 17px;
+    font-weight: 700;
+}
+.liveWidget .gauge small {
+    font-size: 10px;
+}
+/* The app icon must not show through its widget. */
+.iconApp[data-size="2x2"]:has(> .liveWidget) {
+    background-image: none !important;
+}
+#phone[data-widgets="glass"] .iconApp > .liveWidget:not(.gallery) {
+    background: linear-gradient(150deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.1) 50%, rgba(255, 255, 255, 0.22)) !important;
+    backdrop-filter: blur(12px) saturate(1.5);
+    -webkit-backdrop-filter: blur(12px) saturate(1.5);
+    box-shadow: inset 1px 1px 1px rgba(255, 255, 255, 0.65), inset -1px -1px 1px rgba(255, 255, 255, 0.3);
+    color: #fff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+#phone[data-widgets="glass"] .iconApp[data-size="2x2"]:has(> .liveWidget) {
+    background-color: transparent !important;
+}
+#phone[data-widgets="glass"] .liveWidget.notes strong {
+    color: #fff;
+}
+#phone[data-widgets="glass"] :is(.dial::before, .gauge::before) {
+    background: rgba(20, 20, 30, 0.75);
+}
+#phone[data-widgets="glass"] .liveWidget .gauge::before {
+    background: rgba(40, 40, 55, 0.8);
+}
+
+/* ===== status bar ===== */
+.statusText {
+    margin-left: 2px;
+    max-width: 74px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 600 10px "Noto Sans", system-ui, sans-serif;
+}
+.statusText:empty {
+    display: none;
+}
+#phone[data-status="bold"] #statusClock {
+    font-size: 14px;
+    font-weight: 700;
+}
+#phone[data-status="bold"] #itemStatusRight svg {
+    height: 14px;
+    width: 14px;
+}
+#phone[data-status="accent"] :is(#statusClock, .statusText) {
+    color: color-mix(in srgb, var(--bg-colorDark4System), #fff 30%);
+}
+#phone[data-status="accent"] #itemStatusRight svg {
+    fill: color-mix(in srgb, var(--bg-colorDark4System), #fff 30%);
+}
+#phone[data-battery="ring"] .status-battery {
+    width: 14px;
+    height: 14px;
+    background: radial-gradient(circle closest-side, #0000 62%, #000 64%), conic-gradient(#fff var(--level), #ffffff50 0);
+    background: conic-gradient(#fff var(--level), #ffffff50 0);
+    -webkit-mask: radial-gradient(circle closest-side, transparent 58%, #000 62%);
+    mask: radial-gradient(circle closest-side, transparent 58%, #000 62%);
+}
+#phone[data-battery="ring"] .batteryNum,
+#phone[data-battery="bar"] .batteryNum {
+    display: none;
+}
+#phone[data-battery="bar"] .status-battery {
+    box-sizing: border-box;
+    width: 23px;
+    height: 11px;
+    border-radius: 4px;
+    border: 1.2px solid #fff;
+    background: linear-gradient(90deg, #fff var(--level), transparent 0) content-box;
+    padding: 1.3px;
+}
+#phone[data-battery="text"] .status-battery {
+    width: auto;
+    background: none;
+    border: 0;
+    box-shadow: none;
+}
+#phone[data-battery="text"] .batteryNum {
+    position: static;
+    color: #fff;
+    font-size: 11px;
+}
+#phone[data-battery="text"] .batteryNum::after {
+    content: "%";
+}
+
+/* ===== lock screen ===== */
+.lockRow {
+    margin: 4px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    max-width: calc(0.88px * var(--bg-widthPhone));
+    font: 500 12px/1.3 "Noto Sans", system-ui, sans-serif;
+    transition: opacity 0.3s;
+}
+.lockRow:empty {
+    display: none;
+}
+.lockRow span {
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 5px 11px;
+    border-radius: 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px) saturate(1.5);
+    -webkit-backdrop-filter: blur(10px) saturate(1.5);
+    box-shadow: inset 0.8px 0.8px 0.6px rgba(255, 255, 255, 0.6), inset -0.6px -0.6px 0.6px rgba(255, 255, 255, 0.3);
+}
+.phone.off .lockRow {
+    opacity: 0;
+}
+[data-clockfx="gradient"] .lockClock {
+    background: linear-gradient(130deg, #fff 10%, color-mix(in srgb, var(--bg-colorDark4System), #fff 35%) 60%, #ffd9a8);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent !important;
+}
+[data-clockfx="glow"] .lockClock {
+    text-shadow: 0 0 12px rgba(255, 255, 255, 0.85), 0 0 34px rgba(255, 255, 255, 0.55);
+}
+[data-clockfx="outline"] .lockClock {
+    color: transparent !important;
+    -webkit-text-stroke: 1.6px #fff;
+}
+[data-clockfx="neon"] .lockClock {
+    color: #fff !important;
+    text-shadow: 0 0 5px #fff, 0 0 16px var(--bg-colorDark4System), 0 0 40px var(--bg-colorDark4System);
+}
+
+/* ===== controls ===== */
+.czTabs,
+.czPane {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+.czPane[hidden],
+[hidden].ccInspector,
+.czVibes[hidden] {
+    display: none;
+}
+.czTabBar {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    overflow: auto hidden;
+    scrollbar-width: none;
+    flex: none;
+    background: color-mix(in srgb, var(--bg-itemBackground), var(--bg-color) 6%);
+}
+.czTabBar::-webkit-scrollbar {
+    display: none;
+}
+.czTabBar button {
+    flex: 1 0 auto;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 11px;
+    background: none;
+    color: var(--bg-color);
+    font: 600 11px "Noto Sans", system-ui, sans-serif;
+    cursor: pointer;
+}
+.czTabBar button[aria-pressed="true"] {
+    background: var(--bg-colorDark4System);
+    color: #fff;
+}
+.czField {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+.czField > span {
+    font-size: 11px;
+    opacity: 0.65;
+}
+.czChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+:is(.czCard, #setup) .czChips button {
+    padding: 7px 12px;
+    border-radius: 14px;
+    background: var(--soft);
+    font-size: 11px;
+    transition: background 0.2s, scale 0.2s;
+}
+:is(.czCard, #setup) .czChips button:active {
+    scale: 0.94;
+}
+:is(.czCard, #setup) .czChips button[aria-pressed="true"] {
+    background: var(--bg-colorDark4System);
+    color: #fff;
+}
+:is(.czCard, #setup) .czButton.primary {
+    background: linear-gradient(120deg, var(--bg-colorDark4System), color-mix(in srgb, var(--bg-colorDark4System), #7a3cff 55%));
+    color: #fff;
+}
+.czVibes {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px 8px;
+}
+.czVibes > div {
+    position: relative;
+}
+:is(.czCard, #setup) .czVibes button:not(.remove) {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+}
+.czVibes b {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+}
+.czVibes span:not(.ccMini) {
+    position: relative;
+    width: 100%;
+    height: 84px;
+    border-radius: 13px;
+    background: center / cover;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+.czVibes span:not(.ccMini) i {
+    position: absolute;
+    bottom: 6px;
+    left: 12%;
+    width: 20%;
+    aspect-ratio: 1;
+    border-radius: 32%;
+    background: rgba(255, 255, 255, 0.75);
+}
+.czVibes span:not(.ccMini) i:nth-child(2) {
+    left: 40%;
+}
+.czVibes span:not(.ccMini) i:nth-child(3) {
+    left: 68%;
+}
+.czVibes .ccSwatch {
+    height: 52px !important;
+}
+.czVibes .ccSwatch i:nth-child(2) {
+    background: var(--bg-colorDark4System);
+}
+.czVibes button[aria-pressed="true"] span {
+    outline: 2.5px solid var(--bg-colorDark4System);
+    outline-offset: 2px;
+}
+:is(.czCard, #setup) .czVibes .remove {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #303036;
+    color: #fff;
+    font-size: 10px;
+}
+.czLooks,
+.czShare {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.czShare textarea {
+    resize: none;
+    font: 10px/1.4 ui-monospace, monospace;
+    overflow-wrap: anywhere;
+}
+.ccMini {
+    box-sizing: border-box;
+    width: 100%;
+    aspect-ratio: 0.62;
+    padding: 6px;
+    display: grid;
+    grid-template: repeat(8, 1fr) / repeat(4, 1fr);
+    gap: 3px;
+    border-radius: 13px;
+    background: linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)), var(--bg-wallpaperHome) center / cover;
+}
+.ccMini i {
+    border-radius: 3.5px;
+    background: rgba(255, 255, 255, 0.78);
+}
+.ccPick input {
+    margin-left: auto;
+    width: 44px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    cursor: pointer;
+}
+.studioHero {
+    padding: 26px 16px;
+    border-radius: 18px;
+    background: linear-gradient(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.45)), var(--bg-wallpaperHome) center / cover;
+    color: #fff;
+    text-align: center;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+}
+.studioHero b {
+    display: block;
+    font-size: 19px;
+}
+
+/* ===== the sheet over the home screen ===== */
+#studio {
+    position: absolute;
+    inset: 0;
+    z-index: 56;
+    overflow: hidden;
+    border-radius: var(--bg-borderRadiusPhone);
+    pointer-events: none;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+#studio > section {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 440px;
+    height: 47%;
+    padding: 0 12px;
+    display: flex;
+    flex-direction: column;
+    pointer-events: auto;
+    border-radius: 28px 28px 0 0;
+    background: color-mix(in srgb, var(--bg-appbackground) 88%, transparent);
+    backdrop-filter: blur(26px) saturate(1.5);
+    -webkit-backdrop-filter: blur(26px) saturate(1.5);
+    color: var(--bg-color);
+    font: 12px/1.35 "Noto Sans", system-ui, sans-serif;
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
+    transition: transform calc(0.4s * var(--bg-speedAnimation)) cubic-bezier(0.2, 0.9, 0.25, 1), height 0.3s;
+}
+#studio:not(.on) > section {
+    transform: translateY(102%);
+}
+#studio > section.tall {
+    height: 84%;
+}
+#studio .grab {
+    flex: none;
+    height: 18px;
+    cursor: grab;
+    touch-action: none;
+}
+#studio .grab::before {
+    content: "";
+    display: block;
+    width: 38px;
+    height: 4px;
+    margin: 7px auto 0;
+    border-radius: 2px;
+    background: var(--bg-color);
+    opacity: 0.3;
+}
+#studio header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 4px 8px;
+    font-size: 15px;
+}
+#studio .done {
+    padding: 6px 14px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--bg-colorDark4System);
+    color: #fff;
+    font: 700 12px "Noto Sans", system-ui, sans-serif;
+    cursor: pointer;
+}
+.studioBody {
+    flex: 1;
+    min-height: 0;
+    margin-top: 8px;
+    padding-bottom: 28px;
+    overflow: hidden auto;
+    scrollbar-width: none;
+    border-radius: 25px 25px 0 0;
+}
+
+/* ===== Control Center: header, colours, backdrops ===== */
+.ccHeader {
+    position: absolute;
+    top: 62px;
+    left: calc(50% - 109px);
+    display: flex;
+    flex-direction: column;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-14px);
+    transition: 0.3s;
+}
+.controlCenter.open .ccHeader {
+    opacity: 1;
+    transform: none;
+}
+.controlCenter.editing .ccHeader,
+.phone:is(.computerMode, .tabletMode, .foldedMode) .ccHeader {
+    display: none;
+}
+.ccHeader b {
+    font-size: 26px;
+    line-height: 1.1;
+    font-weight: 500;
+    letter-spacing: -0.5px;
+}
+.ccHeader small {
+    font-size: 11px;
+    opacity: 0.85;
+}
+.sys.controlCenter.OriginOS .grid-cc.main {
+    translate: 0 calc(115px + var(--ccShift, 0px));
+}
+.phone.computerMode .sys.controlCenter.OriginOS .grid-cc.main {
+    translate: 0 80px;
+}
+.ccBackground {
+    background: rgba(12, 12, 18, calc(var(--ccDim, 0.18) * 0.9));
+}
+.controlCenter.open .ccBackground[data-kind="black"] {
+    background: #000;
+}
+.controlCenter.open .ccBackground[data-kind="accent"] {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--bg-colorDark4System) 85%, transparent), color-mix(in srgb, var(--bg-colorDark4System), #000 65%));
+}
+.controlCenter.open .ccBackground[data-kind="aurora"] {
+    background: radial-gradient(90% 55% at 10% 8%, #41f0b5b0, transparent), radial-gradient(80% 60% at 95% 35%, #5b8cffc0, transparent), radial-gradient(90% 60% at 25% 95%, #c05cffc0, transparent), color-mix(in srgb, #060a1c calc(var(--ccDim) * 100% + 35%), transparent);
+    background-size: 130% 130%;
+    animation: ccAurora 11s ease-in-out infinite alternate;
+}
+@keyframes ccAurora {
+    to {
+        background-position: 90% 60%, 20% 90%, 70% 10%, 0 0;
+    }
+}
+
+/* Materials added to glass, frost and solid; the selectors repeat .phone to win over launcher.css. */
+.phone .sys.controlCenter.OriginOS[data-look="smoke"] :is(.grid-cc.main > .item, .edit > .item) {
+    border: 0;
+    background: linear-gradient(150deg, rgba(70, 70, 82, 0.62), rgba(18, 18, 24, 0.66));
+    backdrop-filter: blur(16px) saturate(1.5);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5);
+    box-shadow: inset 0.8px 0.8px 0.8px rgba(255, 255, 255, 0.35), inset -0.6px -0.6px 0.6px rgba(255, 255, 255, 0.14), 0 8px 18px -6px rgba(0, 0, 0, 0.5);
+}
+.phone .sys.controlCenter.OriginOS[data-look="neon"] :is(.grid-cc.main > .item, .edit > .item) {
+    border: 0;
+    background: rgba(8, 8, 16, 0.55);
+    box-shadow: inset 0 0 0 1.4px color-mix(in srgb, var(--tileTint, #fff), #fff 25%), inset 0 0 12px -3px var(--tileTint, #fff), 0 0 9px -1px var(--tileTint, #fff);
+}
+.phone .sys.controlCenter.OriginOS[data-look="neon"] .grid-cc.main > .item:not(.active) > svg:not(.iitem) {
+    fill: color-mix(in srgb, var(--tileTint, #fff), #fff 45%);
+}
+.phone .sys.controlCenter.OriginOS[data-look="light"] :is(.grid-cc.main > .item, .edit > .item) {
+    border: 0;
+    background: rgba(255, 255, 255, 0.84);
+    color: #1c1c22;
+    fill: #1c1c22;
+    box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.4);
+}
+.sys.controlCenter.OriginOS[data-look="light"] .grid-cc.main :is(.style2x1_1, .ringMode, .wifi) svg:not(.active) {
+    background-color: rgba(0, 0, 0, 0.09);
+}
+.sys.controlCenter.OriginOS[data-look="light"] .grid-cc.main > .item.slider {
+    background: rgba(255, 255, 255, 0.45);
+}
+
+/* fill and tint: an extra layer under the contents of a tile */
+.sys.controlCenter.OriginOS .grid-cc.main > .item:not(.slider, .active)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: #101016;
+    opacity: var(--ccFill, 0%);
+    pointer-events: none;
+}
+.sys.controlCenter.OriginOS[data-tintall="1"] .grid-cc.main > .item:not(.slider, .active)::before {
+    background: var(--tileTint);
+    opacity: calc(0.42 + var(--ccFill, 0%) * 0.7);
+}
+.sys.controlCenter.OriginOS .grid-cc.main > .item {
+    isolation: isolate;
+}
+
+/* active tiles */
+.phone .sys.controlCenter.OriginOS:is([data-accent="1"], [data-look]) .grid-cc.main > .item:is([data-tint], [data-accent="1"] *).active,
+.sys.controlCenter.OriginOS[data-accent="1"] .grid-cc.main > .item.active {
+    background: var(--tileOn) !important;
+    color: #fff;
+}
+.sys.controlCenter.OriginOS .grid-cc.main > .item[data-tint].active {
+    background: var(--tileOn) !important;
+    color: #fff;
+}
+.sys.controlCenter.OriginOS .grid-cc.main > .item[data-tint].active svg {
+    fill: #fff !important;
+}
+.sys.controlCenter.OriginOS[data-accent="1"] .grid-cc.main > .item svg.active,
+.sys.controlCenter.OriginOS .grid-cc.main > .item[data-tint] svg.active,
+.sys.controlCenter.OriginOS[data-accent="1"] .grid-cc.main > .item .iitem.active svg {
+    background: var(--tileOn) !important;
+    fill: #fff !important;
+}
+.sys.controlCenter.OriginOS .grid-cc.main > .item[data-tint]:not(.active):not(:has(svg.active)) > svg {
+    fill: color-mix(in srgb, var(--tileTint), #fff 25%);
+}
+.phone .sys.controlCenter.OriginOS[data-look="light"] .grid-cc.main > .item.active:not([data-tint]):not([data-accent] *) {
+    background: #fff;
+}
+.phone .sys.controlCenter.OriginOS[data-palette="white"]:is([data-look="smoke"], [data-look="neon"], [data-look="light"]) .grid-cc.main > .item.active:not([data-tint]) {
+    background: rgba(255, 255, 255, 0.95);
+}
+.phone .sys.controlCenter.OriginOS[data-palette="white"][data-look="light"] .grid-cc.main > .item.active:not([data-tint]) {
+    box-shadow: 0 0 0 2px #4192fb, 0 8px 18px -8px rgba(0, 0, 0, 0.4);
+}
+.phone .sys.controlCenter.OriginOS[data-glow="1"] .grid-cc.main > .item:is(.active, :has(> svg.active)) {
+    box-shadow: inset 0.8px 0.8px 0.8px rgba(255, 255, 255, 0.6), 0 0 18px 2px color-mix(in srgb, var(--tileTint) 85%, transparent);
+}
+
+/* sliders */
+.sys.controlCenter.OriginOS[data-slider="accent"] .grid-cc.main .sliderIN {
+    background: var(--bg-colorDark4System) !important;
+}
+.sys.controlCenter.OriginOS[data-slider="gradient"] .grid-cc.main .sliderIN {
+    background: linear-gradient(#ffb65c, #ff4f8b 45%, #7a4dff) !important;
+}
+.sys.controlCenter.OriginOS[data-slider="duo"] .grid-cc.main .sound .sliderIN {
+    background: linear-gradient(#6fd0ff, #2f6dff) !important;
+}
+.sys.controlCenter.OriginOS[data-slider="duo"] .grid-cc.main .brightness .sliderIN {
+    background: linear-gradient(#ffe27a, #ff9a1f) !important;
+}
+.sys.controlCenter.OriginOS:not([data-slider="white"]) .grid-cc.main > .slider > svg {
+    fill: #fff !important;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+.sys.controlCenter.OriginOS[data-values="1"] .grid-cc.main > .item.slider::after {
+    content: attr(data-value);
+    position: absolute;
+    top: 9px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 0 4px rgba(0, 0, 0, 0.55);
+    pointer-events: none;
+}
+.sys.controlCenter.OriginOS[data-values="1"][data-slider="white"] .grid-cc.main > .item.slider[data-high]::after {
+    color: #333;
+    text-shadow: none;
+}
+
+/* widgets inside tiles */
+.sys.controlCenter.OriginOS .grid-cc .ccWidget {
+    padding: 8px 12px;
+}
+.ccFace {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    line-height: 1.15;
+    pointer-events: none;
+}
+.ccFace :is(b, small, em) {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-style: normal;
+}
+.ccFace b {
+    font-size: 19px;
+    font-weight: 600;
+    flex: none;
+}
+.ccFace small {
+    font-size: 9px;
+    opacity: 0.85;
+    white-space: normal;
+}
+.ccFace em {
+    font-size: 11px;
+    font-weight: 700;
+    color: #ff6a6a;
+}
+.ccFace span {
+    font-size: 20px;
+}
+.ccFace .gauge {
+    width: 25px;
+    height: 25px;
+    flex: none;
+    -webkit-mask: radial-gradient(circle closest-side, transparent 62%, #000 66%);
+    mask: radial-gradient(circle closest-side, transparent 62%, #000 66%);
+    background: conic-gradient(#3ddc7a var(--level), color-mix(in srgb, currentColor 28%, transparent) 0);
+}
+.ccWidget[data-size="2x2"] .ccFace {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 3px;
+}
+.ccWidget[data-size="2x2"] .ccFace b {
+    font-size: 28px;
+}
+.ccWidget[data-size="2x2"] .ccFace small {
+    font-size: 11px;
+}
+.ccWidget[data-size="2x2"] .ccFace .gauge {
+    width: 32px;
+    height: 32px;
+}
+.ccWidget[data-size="4x1"] .ccFace {
+    justify-content: space-between;
+}
+.ccWidget[data-size="4x1"] .ccFace b {
+    font-size: 24px;
+}
+/* horizontal slider tile: the level keeps growing from the bottom */
+.sys.controlCenter .itemStorage .grid-cc {
+    grid-template-rows: none;
+    grid-auto-rows: 45px;
+    padding-bottom: 26px;
+}
+.sys.controlCenter .itemStorage .ccWidget {
+    color: #fff;
+}
+.sys.controlCenter.editing .grid-cc.main > .item.selected {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+}
+.ccInspector {
+    position: absolute;
+    left: 50%;
+    bottom: 16px;
+    z-index: 11;
+    translate: -50%;
+    box-sizing: border-box;
+    width: min(258px, calc(100% - 20px));
+    padding: 11px 14px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-radius: 24px;
+    background: rgba(28, 28, 34, 0.93);
+    color: #fff;
+    font: 12px "Noto Sans", system-ui, sans-serif;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), inset 0 0.8px 0 rgba(255, 255, 255, 0.25);
+    animation: ccInspector 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.controlCenter:has(.itemStorage.open) .ccInspector {
+    display: none;
+}
+@keyframes ccInspector {
+    from {
+        transform: translateY(30px);
+        opacity: 0;
+    }
+}
+.ccInspector header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.ccInspector header b::first-letter {
+    text-transform: uppercase;
+}
+.ccInspector button {
+    border: 0;
+    background: rgba(255, 255, 255, 0.14);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.ccInspector header button {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    font-size: 10px;
+}
+.ccColors,
+.ccSizes {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+}
+.ccColors :is(button, input) {
+    box-sizing: border-box;
+    width: 19px;
+    height: 19px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    font-size: 10px;
+    overflow: hidden;
+    cursor: pointer;
+}
+.ccColors input {
+    background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+}
+.ccColors input::-webkit-color-swatch-wrapper {
+    padding: 0;
+    opacity: 0;
+}
+.ccColors [aria-pressed="true"],
+.ccSizes [aria-pressed="true"] {
+    outline: 2px solid #fff;
+    outline-offset: 1.5px;
+}
+.ccSizes button {
+    flex: 1;
+    padding: 6px 0;
+    border-radius: 11px;
+    font-size: 11px;
+}
+.ccName {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font: 12px "Noto Sans", system-ui, sans-serif;
+    outline: none;
+}
+
+/* the preview in Settings and in the welcome screen */
+.ccStage {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, 48px);
+    grid-auto-rows: 48px;
+    justify-content: center;
+    align-content: center;
+    gap: 12px;
+    height: 156px;
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--bg-wallpaperHome) center / cover;
+}
+.ccStage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: rgba(8, 8, 14, var(--ccDim, 0.18));
+    backdrop-filter: blur(calc(var(--ccBlur, 6px) * 0.5));
+}
+.ccStage[data-kind="black"]::before {
+    background: #000;
+}
+.ccStage[data-kind="accent"]::before {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--bg-colorDark4System) 85%, transparent), color-mix(in srgb, var(--bg-colorDark4System), #000 65%));
+}
+.ccStage[data-kind="aurora"]::before {
+    background: radial-gradient(circle at 10% 10%, #41f0b5c0, transparent 60%), radial-gradient(circle at 95% 30%, #5b8cffd0, transparent 60%), radial-gradient(circle at 30% 100%, #c05cffd0, transparent 60%), #060a1caa;
+}
+.ccStage .ccTile {
+    position: relative;
+    isolation: isolate;
+    width: auto;
+    height: auto;
+    font-size: 11px;
+}
+.ccStage .ccTile.wide {
+    grid-column: span 2;
+}
+.ccStage .ccTile svg {
+    width: 22px;
+    height: 22px;
+}
+.ccStage .ccTile:not(.on)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: #101016;
+    opacity: var(--ccFill, 0%);
+}
+.ccStage[data-tintall="1"] .ccTile:not(.on)::before {
+    background: var(--tileTint);
+    opacity: calc(0.42 + var(--ccFill, 0%) * 0.7);
+}
+.ccStage[data-look="smoke"] .ccTile {
+    background: linear-gradient(150deg, rgba(70, 70, 82, 0.7), rgba(18, 18, 24, 0.75));
+    box-shadow: inset 0.8px 0.8px 0.8px rgba(255, 255, 255, 0.35);
+}
+.ccStage[data-look="neon"] .ccTile {
+    background: rgba(8, 8, 16, 0.6);
+    box-shadow: inset 0 0 0 1.4px color-mix(in srgb, var(--tileTint), #fff 25%), 0 0 9px -1px var(--tileTint);
+}
+.ccStage[data-look="light"] .ccTile {
+    background: rgba(255, 255, 255, 0.84);
+    color: #1c1c22;
+    fill: #1c1c22;
+}
+.ccStage .ccTile.on {
+    color: #222;
+}
+.ccStage[data-accent="1"] .ccTile.on {
+    background: var(--tileOn) !important;
+    color: #fff;
+    fill: #fff;
+}
+.ccStage[data-glow="1"] .ccTile.on {
+    box-shadow: 0 0 18px 2px color-mix(in srgb, var(--tileTint) 85%, transparent);
+}
+
+/* ===== welcome screen ===== */
+.stepHead {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+.stepHead i {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 15px;
+    background: linear-gradient(150deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.08) 55%, rgba(255, 255, 255, 0.24));
+    box-shadow: inset 1px 1px 1px rgba(255, 255, 255, 0.7), inset -1px -1px 1px rgba(255, 255, 255, 0.35), 0 10px 24px -8px rgba(0, 0, 0, 0.6);
+    font: normal 23px system-ui;
+}
+.setupPage .content {
+    margin: 0;
+    min-height: 100%;
+    height: max-content;
+    justify-content: center;
+}
+.setupPage h2 + p {
+    margin-top: -4px;
+}
+#setup .dots i {
+    width: 9px;
+    height: 4px;
+}
+#setup .dots i.past {
+    background: rgba(255, 255, 255, 0.75);
+}
+#setup .dots i.on {
+    width: 20px;
+}
+.helloTime {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 34px;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+}
+.helloTime b {
+    font: 300 64px/1 "Noto Sans", system-ui, sans-serif;
+    letter-spacing: -2px;
+}
+.helloTime span {
+    margin-top: 6px;
+    font-size: 14px;
+    opacity: 0.85;
+}
+.helloLine {
+    margin: 26px 0 0 !important;
+}
+.onHello .setupBg {
+    animation: setupZoom 16s ease-in-out infinite alternate;
+}
+@keyframes setupZoom {
+    to {
+        scale: 1.12;
+    }
+}
+.mockPhone {
+    position: relative;
+    isolation: isolate;
+    align-self: center;
+    box-sizing: border-box;
+    width: 148px;
+    height: 232px;
+    padding: 9px 11px;
+    border-radius: 25px;
+    overflow: hidden;
+    border: 3px solid #0c0c10;
+    outline: 1px solid rgba(255, 255, 255, 0.45);
+    background: var(--bg-wallpaperHome) center / cover;
+    box-shadow: 0 22px 44px -14px rgba(0, 0, 0, 0.7);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+}
+.mockPhone > :not(canvas) {
+    position: relative;
+}
+.mockPhone > canvas {
+    z-index: -1;
+}
+.mockPhone::before {
+    content: "";
+    align-self: center;
+    width: 30px;
+    height: 8px;
+    border-radius: 5px;
+    background: #000;
+}
+.mockPhone > b {
+    margin-top: 9px;
+    font: 300 31px/1 "Noto Sans", system-ui, sans-serif;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+.mockPhone > small {
+    margin: 3px 0 auto;
+    font-size: 8px;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+.mockGrid,
+.mockDock {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+.mockPhone .czIcon {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: calc(var(--bg-borderRadiusIcon) * 0.45);
+}
+#phone[data-iconfx="shadow"] .mockPhone .czIcon {
+    box-shadow: 0 5px 8px -2px rgba(0, 0, 0, 0.55);
+}
+#phone[data-iconfx="glow"] .mockPhone .czIcon {
+    box-shadow: 0 0 9px var(--bg-colorDark4System);
+}
+#phone[data-iconfx="outline"] .mockPhone .czIcon {
+    box-shadow: 0 0 0 1.3px #fff;
+}
+#phone[data-iconfx="neon"] .mockPhone .czIcon {
+    box-shadow: 0 0 0 1px #fff, 0 0 8px 1px var(--bg-colorDark4System);
+}
+.mockDock {
+    margin: 11px -4px 0;
+    padding: 6px;
+    border-radius: calc(var(--dockRadius, 32px) * 0.5);
+    background: rgba(255, 255, 255, 0.25);
+    backdrop-filter: blur(8px);
+}
+#phone[data-dock="clear"] .mockDock {
+    background: none;
+    backdrop-filter: none;
+}
+#phone[data-dock="solid"] .mockDock {
+    background: rgba(255, 255, 255, 0.88);
+}
+#phone.darkMode[data-dock="solid"] .mockDock {
+    background: rgba(24, 24, 28, 0.9);
+}
+#phone[data-dock="line"] .mockDock {
+    background: none;
+    box-shadow: 0 0 0 1px #fff;
+}
+#phone[data-dock="accent"] .mockDock {
+    background: color-mix(in srgb, var(--bg-colorDark4System) 75%, transparent);
+}
+#phone[data-dock="float"] .mockDock {
+    box-shadow: 0 9px 14px -3px rgba(0, 0, 0, 0.6);
+}
+#setup .setupPage .mockPhone + * {
+    margin-top: 2px;
+}
+#setup .czVibes span {
+    height: 62px;
+}
+#setup .czVibes .ccSwatch {
+    height: 42px !important;
+}
+#setup .czChips {
+    justify-content: center;
+}
+#setup .setupPage .czGallery {
+    flex: none;
+}
+#setup .czField > span {
+    text-align: center;
+}
+#setup .expressBtn {
+    align-self: center;
+    padding: 8px 18px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.16);
+    font-weight: 600;
+}
+#setup .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 13px 15px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.11);
+    box-shadow: inset 0 0.8px 0.5px rgba(255, 255, 255, 0.35);
+}
+.lockStage {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 30px 12px 34px;
+}
+.lockStage canvas {
+    z-index: -1;
+}
+.lockStage p.lockRow {
+    margin: 8px 0 0;
+    text-align: left;
+    opacity: 1;
+}
+.tips {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.tips div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.13);
+    box-shadow: inset 0 0.8px 0.5px rgba(255, 255, 255, 0.4);
+    font-size: 12px;
+    animation: setupIn 0.6s calc(var(--i) * 0.12s + 0.2s) cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+}
+.tips i {
+    font: normal 20px system-ui;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .iconApp,
+    .ccBackground {
+        animation: none !important;
+    }
+}
+.czPane > *,
+.czCard > :is(.czVibes, .czLooks, .czButton, .czField, .czChips),
+.czTabs {
+    flex: none;
+}
+.ccWidget[data-size="2x1"] .ccFace em {
+    flex: none;
+}
+.czTabs .czButton.primary {
+    position: static;
+}
+[data-clockfx="gradient"] .lockClock {
+    text-shadow: none;
+}
+.ccStage {
+    align-items: stretch;
+}
+.stepHead {
+    flex-direction: row;
+    justify-content: center;
+}
+.stepHead i {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    font-size: 18px;
+}
+.setupPage .content {
+    gap: 13px;
+    padding-bottom: 14px;
+    box-sizing: border-box;
+}
+.setupPage .stepHead h2 {
+    font-size: 20px;
+    text-align: left;
+}
+.setupPage {
+    -webkit-mask: linear-gradient(#000 calc(100% - 26px), transparent);
+    mask: linear-gradient(#000 calc(100% - 26px), transparent);
+}
+.onHello .setupPage {
+    -webkit-mask: none;
+    mask: none;
+}
+#setup .dots {
+    margin: 0;
+    gap: 4px;
+}
+#setup .skip {
+    white-space: nowrap;
+    font-size: 11px;
+}
+#setup .czVibes span:not(.ccMini) {
+    height: 50px;
+}
+#setup .mockPhone {
+    width: 128px;
+    height: 186px;
+    padding: 7px 10px;
+}
+.mockPhone > b {
+    margin-top: 6px;
+    font-size: 25px;
+}
+.mockGrid {
+    gap: 7px;
+}
+.mockDock {
+    margin-top: 8px;
+    padding: 5px;
+}
+.phone.locked .statusText {
+    display: none;
+}
+/* The area of notifications lies over the corner buttons. */
+#lockScreen .bottomBtn {
+    z-index: 4;
+    pointer-events: none;
+}
+#lockScreen .bottomBtn .circle:not([data-action="none"]) {
+    pointer-events: auto;
+}
+#setup:not(.onHello, .onEnd) .setupBg i {
+    animation-play-state: paused;
+}
+.iconApp > .liveWidget.gallery {
+    background: linear-gradient(transparent 50%, rgba(0, 0, 0, 0.45)), var(--bg-wallpaperLock) center / cover;
+}
+#lockContent .lockRow {
+    margin-top: 26px;
+}
+.iconApp[data-look="default"] > .liveWidget.notes {
+    color: #3b2f0a;
+}
+.darkMode .iconApp[data-look="default"] > .liveWidget.notes {
+    color: #f4ecd2;
+}
+.iconApp[data-look]:not([data-look="default"]) > .liveWidget.notes strong {
+    color: inherit;
+}

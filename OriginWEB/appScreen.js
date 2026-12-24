@@ -620,8 +620,11 @@ async function createAppScreen(idScreen = "") {
     const screen = document.createElement("div");
     screen.className = "appScreen";
 
-    if (!idScreen) screen.id = `appScreen${screenCounter++}`;
-    else screen.id = idScreen;
+    if (!idScreen) {
+        // empty screens are removed, so the counter may point to a number that is still in use
+        while (document.getElementById(`appScreen${screenCounter}`)) screenCounter++;
+        screen.id = `appScreen${screenCounter++}`;
+    } else screen.id = idScreen;
 
     scrollAppScreen.appendChild(screen);
     invalidateScreenCache();

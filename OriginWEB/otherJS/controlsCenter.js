@@ -47,7 +47,7 @@ function openControlsCenter() {
     controlCenter.offsetHeight;
     controlCenter.classList.add("open");
 
-    gridCC.querySelectorAll(".item").forEach((el) => el.animate(anim, timing));
+    gridCC.querySelectorAll(".item").forEach((el) => el.animate(...(window.ControlStudio?.entrance(el) ?? [anim, timing])));
     controlCenterEditorGroup.querySelectorAll(".item:not(.addItemBtn)").forEach((el) => el.animate(anim, timing));
 
     const animCC = controlCenter.animate([], timing);

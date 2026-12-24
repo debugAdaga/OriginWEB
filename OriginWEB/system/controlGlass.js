@@ -1,6 +1,6 @@
 // Control Centre: Liquid Glass tiles with refraction at the edges, tile resizing, presets and settings.
 const ControlGlass = (window.ControlGlass = (() => {
-    const {h, choice, slider, toggle, card, get, set, live} = Customize;
+    const {h, get} = Customize;
     const PITCH_X = 58, // one cell with its gap, see controlsCenter.css
         PITCH_Y = 60;
 
@@ -12,7 +12,8 @@ const ControlGlass = (window.ControlGlass = (() => {
     const store = () => [...document.getElementById("cc-default-layout").content.querySelectorAll(".item"), ...storeGridCC.querySelectorAll(":scope > .item")];
     const isSimple = (tile) => !!tile.querySelector(":scope > svg") && !tile.matches(".slider, .music, .ringMode, .wifi");
     function sizesOf(tile) {
-        if (tile.classList.contains("slider")) return ["1x2", "1x3", "1x4", "2x2"];
+        if (tile.dataset.sizes) return tile.dataset.sizes.split(" "); // widgets, see controlStudio.js
+        if (tile.classList.contains("slider")) return ["1x2", "1x3", "1x4", "2x2", "4x1"];
         if (tile.classList.contains("music")) return ["2x2", "4x2"];
         if (tile.classList.contains("wifi")) return ["2x2", "4x2"];
         if (tile.classList.contains("ringMode")) return ["2x1"];
@@ -145,6 +146,10 @@ const ControlGlass = (window.ControlGlass = (() => {
         Media: [["music", "4x2", 1, 1], ["soundSlider", "1x3", 3, 1], ["brightnessSlider", "1x3", 3, 2], ["bluetooth", "2x2", 3, 3], ["ringMode", "2x1", 5, 3], ["wifi", "2x1", 6, 1], ["share", "2x1", 6, 3], ["screenRecord", "2x1", 7, 1]],
         Compact: ["wifi", "mobileData", "bluetooth", "location", "flashlight", "calculator", "eyeProtection", "gameMode", "nfc", "devices", "focus", "share"].map((name, i) => [name, "1x1", 1 + Math.floor(i / 4), 1 + (i % 4)]).concat([["brightnessSlider", "1x2", 4, 1], ["soundSlider", "1x2", 4, 2], ["music", "2x2", 4, 3], ["screenRecord", "1x1", 6, 1]]),
     };
+    Object.assign(PRESETS, {
+        Widgets: [["clockTile", "2x2", 1, 1], ["weatherTile", "2x2", 1, 3], ["music", "4x2", 3, 1], ["batteryTile", "2x1", 5, 1], ["dateTile", "2x1", 5, 3], ["wifi", "2x1", 6, 1], ["bluetooth", "2x1", 6, 3], ["darkMode", "1x1", 7, 1], ["flashlight", "1x1", 7, 2], ["shuffleWallpaper", "1x1", 7, 3], ["screenRecord", "1x1", 7, 4]],
+        Creator: [["themes", "2x1", 1, 1], ["surprise", "2x1", 1, 3], ["shuffleWallpaper", "2x2", 2, 1], ["liveWallpaper", "2x2", 2, 3], ["darkMode", "1x1", 4, 1], ["grayscale", "1x1", 4, 2], ["invert", "1x1", 4, 3], ["fullscreen", "1x1", 4, 4], ["screenRecord", "2x1", 5, 1], ["camera", "2x1", 5, 3], ["brightnessSlider", "2x2", 6, 1], ["soundSlider", "2x2", 6, 3]],
+    });
     function rebuild(layout) {
         const wasEditing = controlCenter.classList.contains("editing");
         if (wasEditing) controlCenterEditorBtn.click();
@@ -161,8 +166,9 @@ const ControlGlass = (window.ControlGlass = (() => {
         saveCCLayout();
         updateCCStoreNotWork();
     }
-    function usePreset(name) {
-        if (PRESETS[name]) rebuild(PRESETS[name]);
+    /** `layout` is given for layouts saved by the user. */
+    function usePreset(name, layout = PRESETS[name]) {
+        if (layout) rebuild(layout);
         else {
             gridCC.replaceChildren(...[...document.getElementById("cc-default-layout").content.querySelectorAll(".item")].map((el) => el.cloneNode(true)));
             ensureCCItemIds(gridCC);
@@ -247,59 +253,5 @@ const ControlGlass = (window.ControlGlass = (() => {
     window.addEventListener("os:customize", apply);
     apply();
 
-    // ================= settings page =================
-    Customize.page({
-        id: "app_SettingsAppControlCenter",
-        title: "Control Center",
-        hint: "glass &#x2022; tile shape &#x2022; layouts",
-        icon: "M7 3h10a4 4 0 0 1 0 8H7a4 4 0 0 1 0-8Zm0 2.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM7 13h10a4 4 0 0 1 0 8H7a4 4 0 0 1 0-8Zm10 2.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Z",
-        after: "app_SettingsAppAppearance",
-        build() {
-            const stage = h(
-                "div",
-                "ccStage",
-                '<div class="ccTile wide"><svg viewBox="0 0 24 24"><path d="M12 18.5 9.5 16a3.5 3.5 0 0 1 5 0L12 18.5Zm-5-5a7 7 0 0 1 10 0l-1.5 1.5a5 5 0 0 0-7 0L7 13.500Zm-3-3a11.300 11.300 0 0 1 16 0L18.500 12a9.200 9.200 0 0 0-13 0L4 10.500Z"/></svg><span>Wi-Fi</span></div><div class="ccTile on"><svg viewBox="0 0 24 24"><path d="M8 2h8v4l-2 4v12h-4V10L8 6V2Z"/></svg></div><div class="ccTile"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7Zm0 4.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5Z"/></svg></div>'
-            );
-            live(stage, () => {
-                const cfg = get();
-                Object.assign(stage.dataset, {look: cfg.ccLook, shape: cfg.ccShape, accent: cfg.ccAccent ? "1" : ""});
-                stage.style.setProperty("--ccBlur", cfg.ccBlur + "px");
-                requestAnimationFrame(() => {
-                    for (const tile of stage.querySelectorAll(".ccTile"))
-                        if (canRefract && cfg.ccLook === "glass" && tile.offsetWidth)
-                            tile.style.setProperty("--lens", `url(#${lens(tile.offsetWidth, tile.offsetHeight, Math.round(parseFloat(getComputedStyle(tile).borderTopLeftRadius)))})`);
-                });
-            });
-            const open = h("button", "czButton", "Open and edit tiles");
-            open.onclick = () => {
-                openControlsCenter();
-                isOpen_cc = true;
-                removeEventListener_cc();
-                setTimeout(() => !controlCenter.classList.contains("editing") && controlCenterEditorBtn.click(), 450);
-            };
-            const presets = h("div", "czSegment");
-            for (const name of ["Default", ...Object.keys(PRESETS)]) {
-                const button = h("button", "", name);
-                button.onclick = () => usePreset(name);
-                presets.append(button);
-            }
-            return [
-                card("Preview", stage),
-                card(
-                    "Material",
-                    choice("czSegment", "Material", [["glass", "Liquid"], ["frost", "Frosted"], ["solid", "Classic"]], () => get().ccLook, (ccLook) => set({ccLook})),
-                    slider("Background blur", [0, 30, 1], () => get().ccBlur, (ccBlur) => set({ccBlur}), (v) => v + " px")
-                ),
-                card(
-                    "Tiles",
-                    choice("czSegment", "Tile shape", [["square", "Square"], ["round", "Rounded"], ["pill", "Capsule"]], () => get().ccShape, (ccShape) => set({ccShape})),
-                    toggle("Accent colour for active tiles", "ccAccent"),
-                    toggle("Tile names", "ccLabels")
-                ),
-                card("Layout", presets, open, h("small", "czHint", "In the editor hold a tile to move it, drag its corner to resize it, press + to add more."))
-            ];
-        },
-    });
-
-    return {make, usePreset};
+    return {make, usePreset, resize, sizesOf, lens, canRefract, PRESETS};
 })());

@@ -54,8 +54,9 @@ frame.classList.add(`${deviceType}Mode`);
 
     root.style.setProperty("--phone-dpi", buildProp[`${deviceType}.dpi`]);
 
-    root.style.setProperty("--appscreen-grid-col", buildProp[`${deviceType}.appScreen.rols`]);
-    root.style.setProperty("--appscreen-grid-row", buildProp[`${deviceType}.appScreen.rows`]);
+    const [cols, rows] = homeGrid(deviceType, buildProp[`${deviceType}.appScreen.rols`], buildProp[`${deviceType}.appScreen.rows`]);
+    root.style.setProperty("--appscreen-grid-col", cols);
+    root.style.setProperty("--appscreen-grid-row", rows);
 
     COLS = window.getComputedStyle(root).getPropertyValue("--appscreen-grid-col");
     ROWS = window.getComputedStyle(root).getPropertyValue("--appscreen-grid-row");
